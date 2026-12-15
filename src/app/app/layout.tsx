@@ -1,0 +1,26 @@
+import { redirect } from "next/navigation";
+import { getAuthContext } from "@/lib/auth";
+import { VendorAppShellClient } from "@/components/VendorAppShellClient";
+
+export default async function VendorAppLayout({ children }: LayoutProps<"/app">) {
+  const ctx = await getAuthContext();
+  if (!ctx) {
+    redirect("/login");
+  }
+  if (ctx.user.globalRole === "SUPER_ADMIN") {
+    redirect("/admin");
+  }
+  if (!ctx.vendor || !ctx.membershipRole) {
+    redirect("/login");
+  }
+
+  return (
+    <VendorAppShellClient
+      businessName={ctx.vendor.businessName}
+      userName={ctx.user.name}
+      membershipRole={ctx.membershipRole}
+    >
+      {children}
+    </VendorAppShellClient>
+  );
+}

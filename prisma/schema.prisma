@@ -1,0 +1,966 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum GlobalRole {
+  SUPER_ADMIN
+  USER
+}
+
+enum VendorStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum MembershipRole {
+  VENDOR_ADMIN
+  EMPLOYEE
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ProductType {
+  RAW_MATERIAL
+  SELLABLE
+  BOTH
+}
+
+enum ReceiptVerificationStatus {
+  DRAFT
+  CONFIRMED
+  REVERSED
+}
+
+enum StockMovementType {
+  OPENING_STOCK
+  STOCK_RECEIPT
+  SALE_CONSUMPTION
+  SPOILAGE
+  WASTAGE
+  PERSONAL_CONSUMPTION
+  STOCK_ADJUSTMENT
+  REVERSAL
+  INTERNAL_TRANSFER
+}
+
+enum SaleStatus {
+  COMPLETED
+  PENDING_APPROVAL
+  REVERSED
+  REJECTED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  UDHARI
+  OTHER
+}
+
+enum UdhariApprovalMode {
+  AUTO_WITHIN_LIMIT
+  ABOVE_THRESHOLD
+  EVERY_CREDIT_SALE
+}
+
+enum EmployeeCreditLimitType {
+  NONE_NA
+  FIXED_50
+  FIXED_100
+  FIXED_200
+  FIXED_500
+  FIXED_1000
+  CUSTOM
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum CreditTransactionType {
+  CREDIT_ISSUANCE
+  REPAYMENT
+  CREDIT_REVERSAL
+  REPAYMENT_REVERSAL
+  ADJUSTMENT
+  WRITE_OFF
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentVerificationMethod {
+  NONE
+  OTP
+  CUSTOMER_QR
+  SECURE_LINK
+  VENDOR_PIN
+  PRINTED_RECEIPT
+}
+
+enum PaymentVerificationStatus {
+  UNVERIFIED_EMPLOYEE_RECORDED
+  PENDING_CUSTOMER_ACK
+  CUSTOMER_ACKNOWLEDGED
+  DISPUTED
+  REVERSED
+}
+
+enum DisputeStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED_VALID
+  RESOLVED_REJECTED
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+  AUTO_CLOSED
+  CORRECTED
+}
+
+enum CashMovementType {
+  OPENING_FLOAT
+  CASH_SALE
+  CASH_REPAYMENT
+  OTHER_RECEIPT
+  APPROVED_EXPENSE
+  AUTHORISED_WITHDRAWAL
+  HANDOVER_OUT
+  HANDOVER_IN
+}
+
+enum HandoverStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  REJECTED
+  DISPUTED
+}
+
+enum ClosingReviewStatus {
+  MATCHED
+  DISCREPANCY_FLAGGED
+  REVIEWED_APPROVED
+  REVIEWED_ACTION_TAKEN
+}
+
+// ==========================================
+// IDENTITY & ACCESS
+// ==========================================
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  phone        String     @unique
+  email        String?    @unique
+  passwordHash String
+  globalRole   GlobalRole @default(USER)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  memberships VendorMembership[]
+  employees   Employee[]
+  sessions    AuthSession[]
+  consents    PrivacyConsent[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+model Vendor {
+  id                        String             @id @default(cuid())
+  businessName              String
+  ownerName                 String
+  phone                     String
+  email                     String?
+  address                   String
+  status                    VendorStatus       @default(ACTIVE)
+  customerQrToken           String             @unique
+  udhariApprovalMode        UdhariApprovalMode @default(AUTO_WITHIN_LIMIT)
+  udhariApprovalThreshold   Int                @default(50000) // paise (₹500)
+  requireActiveShiftForSales Boolean           @default(false)
+  offlineUdhariEnabled      Boolean            @default(false)
+  offlineUdhariLimitPaise   Int                @default(0)
+  vendorVerificationPinHash String?
+  createdAt                 DateTime           @default(now())
+  updatedAt                 DateTime           @updatedAt
+
+  memberships         VendorMembership[]
+  employees           Employee[]
+  sessions            AuthSession[]
+  categories          ProductCategory[]
+  products            Product[]
+  recipes             ProductRecipe[]
+  suppliers           Supplier[]
+  stockReceipts       StockReceipt[]
+  stockMovements      StockMovement[]
+  stockAdjustments    StockAdjustment[]
+  sales               Sale[]
+  saleReversals       SaleReversal[]
+  customers           Customer[]
+  creditAccounts      CustomerCreditAccount[]
+  creditPermissions   CreditPermission[]
+  creditTransactions  CreditTransaction[]
+  creditApprovals     CreditApproval[]
+  customerPayments    CustomerPayment[]
+  paymentVerifications PaymentVerification[]
+  creditDisputes      CreditDispute[]
+  shifts              AttendanceShift[]
+  attendanceEvents    AttendanceEvent[]
+  cashAccounts        CashAccount[]
+  cashMovements       CashMovement[]
+  cashClosings        CashClosing[]
+  cashHandovers       CashHandover[]
+  privacyConsents     PrivacyConsent[]
+  auditLogs           AuditLog[]
+  syncEvents          SyncEvent[]
+  notifications       Notification[]
+
+  @@index([status])
+  @@map("vendors")
+}
+
+model VendorMembership {
+  id        String           @id @default(cuid())
+  userId    String
+  vendorId  String
+  role      MembershipRole
+  status    MembershipStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vendorId])
+  @@index([vendorId, role])
+  @@map("vendor_memberships")
+}
+
+model Employee {
+  id          String   @id @default(cuid())
+  vendorId    String
+  userId      String
+  displayName String
+  phone       String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  vendor            Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditPermission  CreditPermission?
+  sales             Sale[]
+  shifts            AttendanceShift[]
+  cashAccounts      CashAccount[]
+  cashClosings      CashClosing[]
+  sentHandovers     CashHandover[]     @relation("HandoverSender")
+  receivedHandovers CashHandover[]     @relation("HandoverReceiver")
+  collectedPayments CustomerPayment[]
+
+  @@unique([vendorId, userId])
+  @@unique([vendorId, phone])
+  @@index([vendorId, active])
+  @@map("employees")
+}
+
+model AuthSession {
+  id        String    @id @default(cuid())
+  userId    String
+  vendorId  String?
+  tokenHash String    @unique
+  loginAt   DateTime  @default(now())
+  logoutAt  DateTime?
+  expiresAt DateTime
+  userAgent String?
+  ipAddress String?
+  isRevoked Boolean   @default(false)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRevoked])
+  @@map("auth_sessions")
+}
+
+// ==========================================
+// PRODUCTS & RECIPES
+// ==========================================
+
+model ProductCategory {
+  id        String   @id @default(cuid())
+  vendorId  String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  vendor   Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([vendorId, name])
+  @@map("product_categories")
+}
+
+model Product {
+  id                 String      @id @default(cuid())
+  vendorId           String
+  categoryId         String?
+  name               String
+  productType        ProductType @default(SELLABLE)
+  icon               String      @default("Coffee")
+  unit               String      @default("pcs") // pcs, ml, l, g, kg
+  sellingPricePaise  Int         @default(0)
+  purchasePricePaise Int         @default(0)
+  lowStockThreshold  Decimal     @default(0) @db.Decimal(14, 4)
+  active             Boolean     @default(true)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  vendor            Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category          ProductCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  recipe            ProductRecipe?
+  recipeIngredients RecipeIngredient[]
+  receiptItems      StockReceiptItem[]
+  stockMovements    StockMovement[]
+  stockAdjustments  StockAdjustment[]
+  saleItems         SaleItem[]
+
+  @@unique([vendorId, name])
+  @@index([vendorId, productType, active])
+  @@map("products")
+}
+
+model ProductRecipe {
+  id              String   @id @default(cuid())
+  vendorId        String
+  productId       String   @unique
+  activeVersionId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vendor   Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  versions RecipeVersion[]
+
+  @@index([vendorId])
+  @@map("product_recipes")
+}
+
+model RecipeVersion {
+  id        String   @id @default(cuid())
+  recipeId  String
+  version   Int
+  notes     String?
+  createdAt DateTime @default(now())
+
+  recipe      ProductRecipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredients RecipeIngredient[]
+  saleItems   SaleItem[]
+
+  @@unique([recipeId, version])
+  @@map("recipe_versions")
+}
+
+model RecipeIngredient {
+  id                  String  @id @default(cuid())
+  recipeVersionId     String
+  ingredientProductId String
+  quantity            Decimal @db.Decimal(14, 4)
+  unit                String // ml, l, g, kg, pcs
+
+  recipeVersion     RecipeVersion @relation(fields: [recipeVersionId], references: [id], onDelete: Cascade)
+  ingredientProduct Product       @relation(fields: [ingredientProductId], references: [id], onDelete: Restrict)
+
+  @@map("recipe_ingredients")
+}
+
+// ==========================================
+// INWARD & INVENTORY
+// ==========================================
+
+model Supplier {
+  id        String   @id @default(cuid())
+  vendorId  String
+  name      String
+  phone     String?
+  address   String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  vendor   Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  receipts StockReceipt[]
+
+  @@index([vendorId, active])
+  @@map("suppliers")
+}
+
+model StockReceipt {
+  id                 String                    @id @default(cuid())
+  vendorId           String
+  supplierId         String?
+  unlistedSupplier   String?
+  receiptDate        DateTime                  @default(now())
+  recordedByUserId   String
+  invoiceReference   String?
+  invoiceImageUrl    String?
+  totalCostPaise     Int                       @default(0)
+  verificationStatus ReceiptVerificationStatus @default(DRAFT)
+  confirmedAt        DateTime?
+  confirmedByUserId  String?
+  notes              String?
+  createdAt          DateTime                  @default(now())
+
+  vendor   Vendor             @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  supplier Supplier?          @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  items    StockReceiptItem[]
+
+  @@index([vendorId, receiptDate])
+  @@map("stock_receipts")
+}
+
+model StockReceiptItem {
+  id                 String  @id @default(cuid())
+  receiptId          String
+  productId          String
+  quantity           Decimal @db.Decimal(14, 4)
+  unit               String
+  purchasePricePaise Int
+  lineTotalPaise     Int
+
+  receipt StockReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  product Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@map("stock_receipt_items")
+}
+
+model StockMovement {
+  id              String            @id @default(cuid())
+  vendorId        String
+  productId       String
+  quantityDelta   Decimal           @db.Decimal(14, 4) // positive = in, negative = out
+  unit            String
+  movementType    StockMovementType
+  sourceType      String? // SALE, STOCK_RECEIPT, ADJUSTMENT, REVERSAL
+  sourceId        String?
+  performedById   String
+  reason          String?
+  createdAt       DateTime          @default(now())
+
+  vendor  Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, productId, createdAt])
+  @@index([vendorId, movementType])
+  @@map("stock_movements")
+}
+
+model StockAdjustment {
+  id            String   @id @default(cuid())
+  vendorId      String
+  productId     String
+  expectedQty   Decimal  @db.Decimal(14, 4)
+  actualQty     Decimal  @db.Decimal(14, 4)
+  differenceQty Decimal  @db.Decimal(14, 4)
+  reason        String
+  recordedById  String
+  createdAt     DateTime @default(now())
+
+  vendor  Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, createdAt])
+  @@map("stock_adjustments")
+}
+
+// ==========================================
+// SALES ENGINE
+// ==========================================
+
+model Sale {
+  id              String     @id @default(cuid())
+  vendorId        String
+  employeeId      String
+  shiftId         String?
+  customerId      String?
+  idempotencyKey  String
+  totalPaise      Int
+  status          SaleStatus @default(COMPLETED)
+  isOfflineSync   Boolean    @default(false)
+  clientCreatedAt DateTime?
+  serverCreatedAt DateTime   @default(now())
+  notes           String?
+
+  vendor   Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employee Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  shift    AttendanceShift? @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  customer Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  items          SaleItem[]
+  payments       SalePayment[]
+  reversal       SaleReversal?
+  creditApproval CreditApproval?
+
+  @@unique([vendorId, idempotencyKey])
+  @@index([vendorId, serverCreatedAt])
+  @@index([vendorId, employeeId, serverCreatedAt])
+  @@map("sales")
+}
+
+model SaleItem {
+  id                  String   @id @default(cuid())
+  saleId              String
+  productId           String
+  productNameSnapshot String
+  unitPricePaise      Int
+  quantity            Int
+  lineTotalPaise      Int
+  recipeVersionId     String?
+
+  sale          Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  recipeVersion RecipeVersion? @relation(fields: [recipeVersionId], references: [id], onDelete: SetNull)
+
+  @@map("sale_items")
+}
+
+model SalePayment {
+  id          String        @id @default(cuid())
+  saleId      String
+  method      PaymentMethod
+  amountPaise Int
+  reference   String?
+
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@map("sale_payments")
+}
+
+model SaleReversal {
+  id              String   @id @default(cuid())
+  vendorId        String
+  saleId          String   @unique
+  reason          String
+  requestedById   String
+  approvedById    String
+  createdAt       DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  sale   Sale   @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, createdAt])
+  @@map("sale_reversals")
+}
+
+// ==========================================
+// UDHARI / KHATA & PAYMENT VERIFICATION
+// ==========================================
+
+model Customer {
+  id               String         @id @default(cuid())
+  vendorId         String
+  name             String
+  phone            String
+  address          String?
+  creditLimitPaise Int            @default(50000) // ₹500 default
+  status           CustomerStatus @default(ACTIVE)
+  selfServiceToken String         @unique
+  createdById      String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  vendor             Vendor                 @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  creditAccount      CustomerCreditAccount?
+  sales              Sale[]
+  creditTransactions CreditTransaction[]
+  payments           CustomerPayment[]
+  disputes           CreditDispute[]
+
+  @@unique([vendorId, phone])
+  @@index([vendorId, name])
+  @@map("customers")
+}
+
+model CustomerCreditAccount {
+  id                 String   @id @default(cuid())
+  vendorId           String
+  customerId         String   @unique
+  cachedBalancePaise Int      @default(0)
+  updatedAt          DateTime @updatedAt
+
+  vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@map("customer_credit_accounts")
+}
+
+model CreditPermission {
+  id                      String                  @id @default(cuid())
+  vendorId                String
+  employeeId              String                  @unique
+  canRecordUdhari         Boolean                 @default(false)
+  canCreateCustomers      Boolean                 @default(false)
+  canCollectRepayments    Boolean                 @default(false)
+  canViewCustomerBalances Boolean                 @default(false)
+  canEditCustomerDetails  Boolean                 @default(false)
+  canRequestCreditReversal Boolean                @default(false)
+  employeeCreditLimitType EmployeeCreditLimitType @default(NONE_NA)
+  employeeCreditLimitPaise Int?
+  updatedAt               DateTime                @updatedAt
+
+  vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId])
+  @@map("credit_permissions")
+}
+
+model CreditTransaction {
+  id                String                @id @default(cuid())
+  vendorId          String
+  customerId        String
+  type              CreditTransactionType
+  amountPaise       Int                   // positive for issuance/rep-rev, negative or tracked by type
+  remainingPaise    Int                   @default(0) // for FIFO allocation on CREDIT_ISSUANCE
+  dueDate           DateTime?
+  sourceSaleId      String?
+  sourcePaymentId   String?
+  performedById     String
+  notes             String?
+  createdAt         DateTime              @default(now())
+
+  vendor      Vendor              @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer    Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  allocations PaymentAllocation[]
+
+  @@index([vendorId, customerId, createdAt])
+  @@index([vendorId, type])
+  @@map("credit_transactions")
+}
+
+model CreditApproval {
+  id           String         @id @default(cuid())
+  vendorId     String
+  saleId       String         @unique
+  customerId   String
+  requestedById String
+  amountPaise  Int
+  reason       String
+  status       ApprovalStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime       @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  sale   Sale   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, status])
+  @@map("credit_approvals")
+}
+
+model CustomerPayment {
+  id                   String                    @id @default(cuid())
+  vendorId             String
+  customerId           String
+  collectedByEmployeeId String?
+  collectedByUserId    String
+  amountPaise          Int
+  method               PaymentMethod
+  receiptNumber        String                    @unique
+  verificationStatus   PaymentVerificationStatus @default(UNVERIFIED_EMPLOYEE_RECORDED)
+  notes                String?
+  createdAt            DateTime                  @default(now())
+
+  vendor       Vendor                @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer     Customer              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  employee     Employee?             @relation(fields: [collectedByEmployeeId], references: [id], onDelete: SetNull)
+  allocations  PaymentAllocation[]
+  verification PaymentVerification?
+
+  @@index([vendorId, customerId, createdAt])
+  @@map("customer_payments")
+}
+
+model PaymentAllocation {
+  id                  String   @id @default(cuid())
+  paymentId           String
+  creditTransactionId String
+  amountPaise         Int
+  createdAt           DateTime @default(now())
+
+  payment           CustomerPayment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  creditTransaction CreditTransaction @relation(fields: [creditTransactionId], references: [id], onDelete: Restrict)
+
+  @@map("payment_allocations")
+}
+
+model PaymentVerification {
+  id                 String                    @id @default(cuid())
+  vendorId           String
+  paymentId          String                    @unique
+  method             PaymentVerificationMethod
+  status             PaymentVerificationStatus @default(PENDING_CUSTOMER_ACK)
+  tokenHash          String?                   @unique
+  otpHash            String?
+  expiresAt          DateTime?
+  attempts           Int                       @default(0)
+  maxAttempts        Int                       @default(5)
+  verifiedAt         DateTime?
+  deviceMetadata     String?
+  createdAt          DateTime                  @default(now())
+
+  vendor  Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  payment CustomerPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, status])
+  @@map("payment_verifications")
+}
+
+model CreditDispute {
+  id                String        @id @default(cuid())
+  vendorId          String
+  customerId        String
+  paymentId         String?
+  claimedAmountPaise Int
+  claimedDate       DateTime
+  employeeId        String?
+  paymentMethod     PaymentMethod @default(CASH)
+  customerStatement String
+  supportingEvidence String?
+  status            DisputeStatus @default(OPEN)
+  resolution        String?
+  reviewerId        String?
+  reviewedAt        DateTime?
+  createdAt         DateTime      @default(now())
+
+  vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, status])
+  @@map("credit_disputes")
+}
+
+// ==========================================
+// ATTENDANCE & CASH CUSTODY
+// ==========================================
+
+model AttendanceShift {
+  id         String      @id @default(cuid())
+  vendorId   String
+  employeeId String
+  startAt    DateTime    @default(now())
+  endAt      DateTime?
+  status     ShiftStatus @default(OPEN)
+  deviceInfo String?
+  notes      String?
+  createdAt  DateTime    @default(now())
+
+  vendor   Vendor            @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employee Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  sales    Sale[]
+  events   AttendanceEvent[]
+  closings CashClosing[]
+
+  @@index([vendorId, employeeId, status])
+  @@map("attendance_shifts")
+}
+
+model AttendanceEvent {
+  id            String   @id @default(cuid())
+  vendorId      String
+  shiftId       String
+  eventType     String // SHIFT_START, SHIFT_END, MANUAL_CLOSE, CORRECTION_REQUEST, CORRECTION_APPROVED
+  performedById String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  vendor Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  shift  AttendanceShift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, createdAt])
+  @@map("attendance_events")
+}
+
+model CashAccount {
+  id               String   @id @default(cuid())
+  vendorId         String
+  employeeId       String?  @unique // null = vendor main safe/register
+  label            String
+  cachedBalancePaise Int    @default(0)
+  updatedAt        DateTime @updatedAt
+
+  vendor    Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employee  Employee?      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  movements CashMovement[]
+
+  @@index([vendorId])
+  @@map("cash_accounts")
+}
+
+model CashMovement {
+  id            String           @id @default(cuid())
+  vendorId      String
+  cashAccountId String
+  type          CashMovementType
+  amountPaise   Int              // positive = custody increase, negative = custody decrease
+  sourceType    String?
+  sourceId      String?
+  performedById String
+  notes         String?
+  createdAt     DateTime         @default(now())
+
+  vendor      Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  cashAccount CashAccount @relation(fields: [cashAccountId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, cashAccountId, createdAt])
+  @@map("cash_movements")
+}
+
+model CashClosing {
+  id              String              @id @default(cuid())
+  vendorId        String
+  employeeId      String
+  shiftId         String?
+  expectedPaise   Int
+  declaredPaise   Int
+  differencePaise Int
+  explanation     String?
+  reviewStatus    ClosingReviewStatus @default(MATCHED)
+  reviewedById    String?
+  reviewedAt      DateTime?
+  createdAt       DateTime            @default(now())
+
+  vendor   Vendor           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  employee Employee         @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  shift    AttendanceShift? @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+
+  @@index([vendorId, createdAt])
+  @@map("cash_closings")
+}
+
+model CashHandover {
+  id                 String         @id @default(cuid())
+  vendorId           String
+  senderEmployeeId   String
+  receiverEmployeeId String?
+  receiverUserId     String?
+  amountPaise        Int
+  reference          String?
+  evidenceNote       String?
+  status             HandoverStatus @default(PENDING_CONFIRMATION)
+  createdAt          DateTime       @default(now())
+
+  vendor           Vendor                    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  sender           Employee                  @relation("HandoverSender", fields: [senderEmployeeId], references: [id], onDelete: Restrict)
+  receiverEmployee Employee?                 @relation("HandoverReceiver", fields: [receiverEmployeeId], references: [id], onDelete: SetNull)
+  confirmation     CashHandoverConfirmation?
+
+  @@index([vendorId, status])
+  @@map("cash_handovers")
+}
+
+model CashHandoverConfirmation {
+  id            String   @id @default(cuid())
+  handoverId    String   @unique
+  confirmedById String
+  confirmed     Boolean
+  notes         String?
+  confirmedAt   DateTime @default(now())
+
+  handover CashHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+
+  @@map("cash_handover_confirmations")
+}
+
+// ==========================================
+// PLATFORM, PRIVACY & SYNC
+// ==========================================
+
+model PrivacyConsent {
+  id              String   @id @default(cuid())
+  vendorId        String?
+  userId          String
+  subjectType     String // VENDOR_ADMIN, EMPLOYEE, CUSTOMER
+  policyVersion   String
+  policyReference String
+  consentStatus   String   @default("ACCEPTED")
+  consentedAt     DateTime @default(now())
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, userId])
+  @@map("privacy_consents")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  vendorId    String?
+  actorUserId String
+  actorRole   String
+  action      String
+  entityType  String
+  entityId    String
+  metadata    String?
+  createdAt   DateTime @default(now())
+
+  vendor Vendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  actor  User    @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([vendorId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_logs")
+}
+
+model SyncEvent {
+  id             String   @id @default(cuid())
+  vendorId       String
+  idempotencyKey String
+  eventType      String
+  status         String // PROCESSED, FAILED, CONFLICT
+  errorMessage   String?
+  clientTimestamp DateTime
+  serverTimestamp DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, idempotencyKey])
+  @@map("sync_events")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  vendorId  String
+  type      String
+  title     String
+  message   String
+  channel   String   @default("IN_APP")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([vendorId, isRead, createdAt])
+  @@map("notifications")
+}

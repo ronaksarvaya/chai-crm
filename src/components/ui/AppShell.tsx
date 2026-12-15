@@ -1,0 +1,163 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Coffee,
+  LogOut,
+  Menu,
+  X,
+  Bell,
+  type LucideIcon,
+} from "lucide-react";
+import { OfflineSyncBanner } from "../OfflineSyncBanner";
+import { PwaInstallButton } from "../PwaInstallButton";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+export function AppShell({
+  title,
+  subtitle,
+  userName,
+  roleLabel,
+  navItems,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  userName: string;
+  roleLabel: string;
+  navItems: NavItem[];
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-[#211A1C] flex flex-col">
+      <OfflineSyncBanner />
+
+      {/* Top Header */}
+      <header className="sticky top-0 z-30 bg-[#4B101D] text-white border-b border-[#3B0C16]">
+        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="lg:hidden p-2 -ml-2 rounded-md hover:bg-[#7B1E32]"
+              aria-label="Toggle navigation"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+            <Link href={navItems[0]?.href ?? "/app"} className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-white text-[#4B101D] flex items-center justify-center">
+                <Coffee className="w-5 h-5" />
+              </div>
+              <div className="leading-tight">
+                <div className="font-bold text-sm tracking-wide">{title}</div>
+                {subtitle && <div className="text-[11px] text-[#F8F5F5]/80">{subtitle}</div>}
+              </div>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <PwaInstallButton variant="header" />
+            <div className="hidden sm:block text-right leading-tight">
+              <div className="text-xs font-semibold">{userName}</div>
+              <div className="text-[11px] text-[#F8F5F5]/80">{roleLabel}</div>
+            </div>
+            <Link
+              href="/app/notifications"
+              className="p-2 rounded-md hover:bg-[#7B1E32]"
+              title="Notifications"
+            >
+              <Bell className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-[#7B1E32] hover:bg-[#3B0C16]"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 max-w-7xl w-full mx-auto flex">
+        {/* Desktop Sidebar */}
+        <aside className="hidden lg:block w-56 shrink-0 border-r border-[#E6DFE1] bg-[#F8F5F5] p-3">
+          <nav className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href || (item.href !== "/app" && item.href !== "/admin" && pathname.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[#4B101D] text-white"
+                      : "text-[#211A1C] hover:bg-white hover:text-[#4B101D]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* Mobile Drawer */}
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden flex">
+            <div className="w-64 bg-[#F8F5F5] border-r border-[#E6DFE1] p-4 space-y-1 overflow-y-auto">
+              <div className="pb-3 mb-3 border-b border-[#E6DFE1]">
+                <div className="font-semibold text-sm text-[#4B101D]">{userName}</div>
+                <div className="text-xs text-[#6B5B5F]">{roleLabel}</div>
+              </div>
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium ${
+                      active ? "bg-[#4B101D] text-white" : "text-[#211A1C] hover:bg-white"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <div
+              className="flex-1 bg-black/40"
+              onClick={() => setMobileOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 bg-white">{children}</main>
+      </div>
+    </div>
+  );
+}

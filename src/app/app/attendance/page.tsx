@@ -54,7 +54,7 @@ export default function AttendancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">Attendance & Shifts</h1>
+          <h1 data-tour-target="attendance-shifts" className="text-xl font-bold">Attendance & Shifts</h1>
           <p className="text-xs text-[#6B5B5F]">
             Working hours are tracked via explicit shift start/end events, never login duration.
           </p>

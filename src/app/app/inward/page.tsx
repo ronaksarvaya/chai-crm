@@ -101,7 +101,7 @@ export default function InwardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Inward & Stock Receipts</h1>
+        <h1 data-tour-target="inward-receipts" className="text-xl font-bold">Inward & Stock Receipts</h1>
         <p className="text-xs text-[#6B5B5F]">
           Record every stock delivery. Only confirmed receipts increase available inventory.
         </p>

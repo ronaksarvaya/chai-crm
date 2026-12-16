@@ -58,7 +58,7 @@ export default function SalesHistoryPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold">Sales & Reversals</h1>
+          <h1 data-tour-target="sales-history" className="text-xl font-bold">Sales & Reversals</h1>
           <p className="text-xs text-[#6B5B5F]">
             Every sale has an immutable transaction record. Corrections use audited reversals.
           </p>

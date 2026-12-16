@@ -19,6 +19,7 @@ export default async function VendorAppLayout({ children }: LayoutProps<"/app">)
       businessName={ctx.vendor.businessName}
       userName={ctx.user.name}
       membershipRole={ctx.membershipRole}
+      employeePermissions={ctx.employee?.creditPermission ?? null}
     >
       {children}
     </VendorAppShellClient>

@@ -177,7 +177,7 @@ export default function UdhariPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Udhari / Khata & Repayments</h1>
+        <h1 data-tour-target="udhari-ledger" className="text-xl font-bold">Udhari / Khata & Repayments</h1>
         <p className="text-xs text-[#6B5B5F]">
           Customer credit ledgers, repayments with customer verification, approvals, and disputes.
         </p>

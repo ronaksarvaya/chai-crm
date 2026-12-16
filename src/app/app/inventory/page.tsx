@@ -67,7 +67,7 @@ export default function InventoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Inventory Ledger & Reconciliation</h1>
+        <h1 data-tour-target="inventory-ledger" className="text-xl font-bold">Inventory Ledger & Reconciliation</h1>
         <p className="text-xs text-[#6B5B5F]">
           Expected stock is calculated from append-only movements. Reconcile physical counts here.
         </p>

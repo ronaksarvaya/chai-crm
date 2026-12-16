@@ -51,7 +51,7 @@ export default function VendorDashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-[#211A1C]">Shop Operational Dashboard</h1>
+        <h1 data-tour-target="dashboard-overview" className="text-xl font-bold text-[#211A1C]">Shop Operational Dashboard</h1>
         <p className="text-xs text-[#6B5B5F]">
           Live sales, Udhari receivables, cash custody, inventory, and active shifts.
         </p>

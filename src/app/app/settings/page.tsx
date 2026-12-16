@@ -44,7 +44,7 @@ export default function VendorSettingsPage() {
   return (
     <div className="max-w-xl space-y-6">
       <div>
-        <h1 className="text-xl font-bold flex items-center gap-2">
+        <h1 data-tour-target="settings-page" className="text-xl font-bold flex items-center gap-2">
           <Settings className="w-5 h-5 text-[#4B101D]" /> Shop Settings
         </h1>
         <p className="text-xs text-[#6B5B5F]">

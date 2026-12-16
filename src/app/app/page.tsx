@@ -248,7 +248,7 @@ export default function SalesTerminalPage() {
   return (
     <div className="space-y-5">
       {/* Top Bar: Shift Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#F8F5F5] border border-[#E6DFE1]">
+      <div data-tour-target="shift-control" className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#F8F5F5] border border-[#E6DFE1]">
         <div className="flex items-center gap-2.5">
           <Clock className="w-5 h-5 text-[#4B101D]" />
           <div>
@@ -295,7 +295,7 @@ export default function SalesTerminalPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Product Grid */}
         <div className="lg:col-span-2 space-y-3">
-          <h1 className="text-lg font-bold text-[#211A1C]">Quick Sales Terminal</h1>
+          <h1 data-tour-target="sales-products" className="text-lg font-bold text-[#211A1C]">Quick Sales Terminal</h1>
           {products.length === 0 ? (
             <div className="p-8 text-center rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] text-sm text-[#6B5B5F]">
               No sellable products configured yet. Add products in Products & Recipes.
@@ -346,7 +346,7 @@ export default function SalesTerminalPage() {
         </div>
 
         {/* Multi-Item / Split / Udhari Cart */}
-        <div className="rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] p-4 space-y-4 h-fit">
+        <div data-tour-target="payment-cart" className="rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] p-4 space-y-4 h-fit">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-base flex items-center gap-2">
               <ShoppingCart className="w-4 h-4 text-[#4B101D]" />

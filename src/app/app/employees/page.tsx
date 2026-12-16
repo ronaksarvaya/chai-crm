@@ -73,7 +73,7 @@ export default function EmployeesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Employees & Udhari Permissions</h1>
+        <h1 data-tour-target="employee-management" className="text-xl font-bold">Employees & Udhari Permissions</h1>
         <p className="text-xs text-[#6B5B5F]">
           New employees start with Udhari permissions OFF. Configure per-employee credit caps below.
         </p>

@@ -130,7 +130,7 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Products & Recipes</h1>
+        <h1 data-tour-target="products-catalog" className="text-xl font-bold">Products & Recipes</h1>
         <p className="text-xs text-[#6B5B5F]">
           Configure raw materials, sellable items, icons, prices, and versioned BOM recipes.
         </p>

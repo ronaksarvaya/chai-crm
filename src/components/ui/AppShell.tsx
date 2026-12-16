@@ -5,12 +5,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Coffee,
+  HelpCircle,
   LogOut,
   Menu,
   X,
   Bell,
   type LucideIcon,
 } from "lucide-react";
+import { GuidedTour, type GuidedTourConfig } from "../HowItWorks";
 import { OfflineSyncBanner } from "../OfflineSyncBanner";
 import { PwaInstallButton } from "../PwaInstallButton";
 
@@ -18,6 +20,7 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  tourTarget?: string;
 }
 
 export function AppShell({
@@ -26,6 +29,7 @@ export function AppShell({
   userName,
   roleLabel,
   navItems,
+  guidedTour,
   children,
 }: {
   title: string;
@@ -33,11 +37,13 @@ export function AppShell({
   userName: string;
   roleLabel: string;
   navItems: NavItem[];
+  guidedTour?: GuidedTourConfig;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -45,12 +51,24 @@ export function AppShell({
     router.refresh();
   };
 
+  const closeTour = () => {
+    setTourOpen(false);
+    if (guidedTour && pathname !== guidedTour.homePath) router.push(guidedTour.homePath);
+  };
+
+  const startTour = () => {
+    if (!guidedTour) return;
+    setMobileOpen(false);
+    setTourOpen(true);
+    if (pathname !== guidedTour.homePath) router.push(guidedTour.homePath);
+  };
+
   return (
     <div className="min-h-screen bg-white text-[#211A1C] flex flex-col">
       <OfflineSyncBanner />
 
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#4B101D] text-white border-b border-[#3B0C16]">
+      <header inert={tourOpen || undefined} aria-hidden={tourOpen || undefined} className="sticky top-0 z-30 bg-[#4B101D] text-white border-b border-[#3B0C16]">
         <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -74,6 +92,18 @@ export function AppShell({
 
           <div className="flex items-center gap-2.5">
             <PwaInstallButton variant="header" />
+            {guidedTour && (
+              <button
+                type="button"
+                onClick={startTour}
+                data-tour-trigger="true"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#7B1E32] px-2.5 py-1.5 text-xs font-semibold hover:bg-[#3B0C16]"
+                title="How It Works"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">How It Works</span>
+              </button>
+            )}
             <div className="hidden sm:block text-right leading-tight">
               <div className="text-xs font-semibold">{userName}</div>
               <div className="text-[11px] text-[#F8F5F5]/80">{roleLabel}</div>
@@ -99,7 +129,7 @@ export function AppShell({
 
       <div className="flex-1 max-w-7xl w-full mx-auto flex">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:block w-56 shrink-0 border-r border-[#E6DFE1] bg-[#F8F5F5] p-3">
+        <aside inert={tourOpen || undefined} aria-hidden={tourOpen || undefined} className="hidden lg:block w-56 shrink-0 border-r border-[#E6DFE1] bg-[#F8F5F5] p-3">
           <nav className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -108,6 +138,7 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour-target={item.tourTarget}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     active
                       ? "bg-[#4B101D] text-white"
@@ -137,6 +168,7 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
+                    data-tour-target={item.tourTarget}
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium ${
                       active ? "bg-[#4B101D] text-white" : "text-[#211A1C] hover:bg-white"
@@ -156,8 +188,9 @@ export function AppShell({
         )}
 
         {/* Main Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6 bg-white">{children}</main>
+        <main inert={tourOpen || undefined} aria-hidden={tourOpen || undefined} className="flex-1 min-w-0 p-4 sm:p-6 bg-white">{children}</main>
       </div>
+      {guidedTour && <GuidedTour open={tourOpen} config={guidedTour} onClose={closeTour} />}
     </div>
   );
 }

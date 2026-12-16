@@ -113,7 +113,7 @@ export default function CashCustodyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold">Cash Custody & Settlement</h1>
+        <h1 data-tour-target="cash-custody" className="text-xl font-bold">Cash Custody & Settlement</h1>
         <p className="text-xs text-[#6B5B5F]">
           Physical cash held by employees is tracked separately from revenue. Handovers require receiver confirmation.
         </p>
@@ -140,7 +140,7 @@ export default function CashCustodyPage() {
 
       <div className="grid md:grid-cols-2 gap-4">
         <form onSubmit={submitClosing} className="p-4 rounded-xl border border-[#E6DFE1] space-y-3">
-          <h2 className="font-semibold text-sm">Declare Shift Cash Closing</h2>
+          <h2 data-tour-target="cash-closing" className="font-semibold text-sm">Declare Shift Cash Closing</h2>
           <input
             type="number"
             required
@@ -166,7 +166,7 @@ export default function CashCustodyPage() {
         </form>
 
         <form onSubmit={initiateHandover} className="p-4 rounded-xl border border-[#E6DFE1] space-y-3">
-          <h2 className="font-semibold text-sm flex items-center gap-1.5">
+          <h2 data-tour-target="cash-handover" className="font-semibold text-sm flex items-center gap-1.5">
             <ArrowRightLeft className="w-4 h-4 text-[#4B101D]" /> Hand Over Cash to Owner
           </h2>
           <input

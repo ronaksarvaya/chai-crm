@@ -15,31 +15,39 @@ import {
 import { GuidedTour, type GuidedTourConfig } from "../HowItWorks";
 import { OfflineSyncBanner } from "../OfflineSyncBanner";
 import { PwaInstallButton } from "../PwaInstallButton";
+import { LanguageSwitcher } from "../LanguageSwitcher";
+import { I18nProvider, useTranslation } from "@/lib/i18n";
 
 export interface NavItem {
   href: string;
   label: string;
+  labelKey?: string;
   icon: LucideIcon;
   tourTarget?: string;
 }
 
-export function AppShell({
+function AppShellContent({
   title,
   subtitle,
   userName,
   roleLabel,
+  roleLabelKey,
   navItems,
   guidedTour,
+  languageConfig,
   children,
 }: {
   title: string;
   subtitle?: string;
   userName: string;
   roleLabel: string;
+  roleLabelKey?: string;
   navItems: NavItem[];
   guidedTour?: GuidedTourConfig;
+  languageConfig?: { userId: string; role: "VENDOR_ADMIN" | "EMPLOYEE" };
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -75,7 +83,7 @@ export function AppShell({
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
               className="lg:hidden p-2 -ml-2 rounded-md hover:bg-[#7B1E32]"
-              aria-label="Toggle navigation"
+              aria-label={t("Toggle navigation")}
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -92,26 +100,27 @@ export function AppShell({
 
           <div className="flex items-center gap-2.5">
             <PwaInstallButton variant="header" />
+            {languageConfig && <LanguageSwitcher />}
             {guidedTour && (
               <button
                 type="button"
                 onClick={startTour}
                 data-tour-trigger="true"
                 className="inline-flex items-center gap-1.5 rounded-md bg-[#7B1E32] px-2.5 py-1.5 text-xs font-semibold hover:bg-[#3B0C16]"
-                title="How It Works"
+                title={t("How It Works")}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">How It Works</span>
+                <span className="hidden sm:inline">{t("How It Works")}</span>
               </button>
             )}
             <div className="hidden sm:block text-right leading-tight">
               <div className="text-xs font-semibold">{userName}</div>
-              <div className="text-[11px] text-[#F8F5F5]/80">{roleLabel}</div>
+              <div className="text-[11px] text-[#F8F5F5]/80">{t(roleLabelKey ?? roleLabel)}</div>
             </div>
             <Link
               href="/app/notifications"
               className="p-2 rounded-md hover:bg-[#7B1E32]"
-              title="Notifications"
+              title={t("Notifications")}
             >
               <Bell className="w-4 h-4" />
             </Link>
@@ -121,7 +130,7 @@ export function AppShell({
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium bg-[#7B1E32] hover:bg-[#3B0C16]"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Logout</span>
+              <span className="hidden sm:inline">{t("Logout")}</span>
             </button>
           </div>
         </div>
@@ -146,7 +155,7 @@ export function AppShell({
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey ?? item.label)}</span>
                 </Link>
               );
             })}
@@ -159,7 +168,7 @@ export function AppShell({
             <div className="w-64 bg-[#F8F5F5] border-r border-[#E6DFE1] p-4 space-y-1 overflow-y-auto">
               <div className="pb-3 mb-3 border-b border-[#E6DFE1]">
                 <div className="font-semibold text-sm text-[#4B101D]">{userName}</div>
-                <div className="text-xs text-[#6B5B5F]">{roleLabel}</div>
+                <div className="text-xs text-[#6B5B5F]">{t(roleLabelKey ?? roleLabel)}</div>
               </div>
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -175,7 +184,7 @@ export function AppShell({
                     }`}
                   >
                     <Icon className="w-4 h-4" />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey ?? item.label)}</span>
                   </Link>
                 );
               })}
@@ -192,5 +201,19 @@ export function AppShell({
       </div>
       {guidedTour && <GuidedTour open={tourOpen} config={guidedTour} onClose={closeTour} />}
     </div>
+  );
+}
+
+type AppShellProps = React.ComponentProps<typeof AppShellContent>;
+
+export function AppShell(props: AppShellProps) {
+  const storageKey = props.languageConfig
+    ? `chai-crm:language:${props.languageConfig.userId}:${props.languageConfig.role}`
+    : undefined;
+
+  return (
+    <I18nProvider enabled={Boolean(props.languageConfig)} storageKey={storageKey}>
+      <AppShellContent {...props} />
+    </I18nProvider>
   );
 }

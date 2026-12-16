@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Download } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,6 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function PwaInstallButton({ variant = "header" }: { variant?: "header" | "light" }) {
+  const { t } = useTranslation();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [hint, setHint] = useState("");
@@ -17,8 +19,8 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
     if (typeof window === "undefined") return;
 
     if (window.matchMedia("(display-mode: standalone)").matches) {
-      setIsInstalled(true);
-      return;
+      const timer = window.setTimeout(() => setIsInstalled(true), 0);
+      return () => window.clearTimeout(timer);
     }
 
     if ("serviceWorker" in navigator) {
@@ -55,7 +57,7 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
       }
       setDeferredPrompt(null);
     } else {
-      setHint("Open browser menu (⋮ or Share) and tap 'Install app' / 'Add to Home Screen'.");
+      setHint(t("Open browser menu (⋮ or Share) and tap 'Install app' / 'Add to Home Screen'."));
       setTimeout(() => setHint(""), 5000);
     }
   };
@@ -70,10 +72,10 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
             ? "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#4B101D] text-[#4B101D] text-xs font-semibold hover:bg-[#F8F5F5]"
             : "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white text-[#4B101D] hover:bg-[#F8F5F5]"
         }
-        title="Install Chai CRM App"
+        title={t("Install Chai CRM App")}
       >
         <Download className="w-3.5 h-3.5" />
-        <span>Install App</span>
+        <span>{t("Install App")}</span>
       </button>
       {hint && (
         <div className="absolute right-0 top-full mt-2 w-64 p-2.5 rounded-lg bg-[#211A1C] text-white text-[11px] shadow-lg z-50">

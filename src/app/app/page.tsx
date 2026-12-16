@@ -18,6 +18,7 @@ import {
   enqueueOfflineSale,
   getOfflineProducts,
 } from "@/lib/offline/indexeddb";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface Product {
   id: string;
@@ -42,6 +43,7 @@ interface CartItem {
 }
 
 export default function SalesTerminalPage() {
+  const { t, locale } = useTranslation();
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -87,7 +89,8 @@ export default function SalesTerminalPage() {
   }, []);
 
   useEffect(() => {
-    loadTerminalData();
+    const timer = window.setTimeout(() => void loadTerminalData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadTerminalData]);
 
   const addToCart = (product: Product) => {
@@ -128,7 +131,7 @@ export default function SalesTerminalPage() {
         if (payments.some((p) => p.method === "UDHARI")) {
           setStatusMsg({
             type: "err",
-            text: "Offline Udhari is restricted. Please connect to internet for credit sales.",
+            text: t("Offline Udhari is restricted. Please connect to internet for credit sales."),
           });
           return;
         }
@@ -144,7 +147,7 @@ export default function SalesTerminalPage() {
         setCart([]);
         setStatusMsg({
           type: "ok",
-          text: `Saved offline (${formatPaise(totalPaise)}). Will sync when online.`,
+          text: t("Saved offline ({{amount}}). Will sync when online.", { amount: formatPaise(totalPaise) }),
         });
         return;
       }
@@ -162,7 +165,7 @@ export default function SalesTerminalPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        setStatusMsg({ type: "err", text: json.error || "Failed to record sale" });
+        setStatusMsg({ type: "err", text: json.error ? translateInterfaceMessage(json.error, locale) : t("Failed to record sale") });
         return;
       }
 
@@ -173,8 +176,8 @@ export default function SalesTerminalPage() {
       setStatusMsg({
         type: "ok",
         text: json.pendingApproval
-          ? `Sale recorded as Pending Approval (${formatPaise(totalPaise)})`
-          : `Sale recorded: ${formatPaise(totalPaise)}`,
+          ? t("Sale recorded as Pending Approval ({{amount}})", { amount: formatPaise(totalPaise) })
+          : t("Sale recorded: {{amount}}", { amount: formatPaise(totalPaise) }),
       });
     } catch {
       // Fallback to offline queue if network drops mid-request
@@ -190,7 +193,7 @@ export default function SalesTerminalPage() {
       setCart([]);
       setStatusMsg({
         type: "ok",
-        text: `Network unreachable — saved offline (${formatPaise(totalPaise)}).`,
+        text: t("Network unreachable — saved offline ({{amount}}).", { amount: formatPaise(totalPaise) }),
       });
     } finally {
       setSubmitting(false);
@@ -253,12 +256,12 @@ export default function SalesTerminalPage() {
           <Clock className="w-5 h-5 text-[#4B101D]" />
           <div>
             <div className="text-sm font-semibold">
-              {activeShift ? "Shift Active" : "Shift Not Started"}
+              {activeShift ? t("Shift Active") : t("Shift Not Started")}
             </div>
             <div className="text-xs text-[#6B5B5F]">
               {activeShift
-                ? `Started at ${new Date(activeShift.startAt).toLocaleTimeString()}`
-                : "Tap Start Shift to track your attendance"}
+                ? `${t("Started at")} ${new Date(activeShift.startAt).toLocaleTimeString()}`
+                : t("Tap Start Shift to track your attendance")}
             </div>
           </div>
         </div>
@@ -271,7 +274,7 @@ export default function SalesTerminalPage() {
               : "bg-[#4B101D] text-white hover:bg-[#3B0C16]"
           }`}
         >
-          {activeShift ? "End Shift" : "Start Shift"}
+          {activeShift ? t("End Shift") : t("Start Shift")}
         </button>
       </div>
 
@@ -295,10 +298,10 @@ export default function SalesTerminalPage() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Product Grid */}
         <div className="lg:col-span-2 space-y-3">
-          <h1 data-tour-target="sales-products" className="text-lg font-bold text-[#211A1C]">Quick Sales Terminal</h1>
+          <h1 data-tour-target="sales-products" className="text-lg font-bold text-[#211A1C]">{t("Quick Sales Terminal")}</h1>
           {products.length === 0 ? (
             <div className="p-8 text-center rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] text-sm text-[#6B5B5F]">
-              No sellable products configured yet. Add products in Products & Recipes.
+              {t("No sellable products configured yet. Add products in Products & Recipes.")}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -315,7 +318,7 @@ export default function SalesTerminalPage() {
                       <div className="font-bold text-base text-[#4B101D]">
                         {formatPaise(product.sellingPricePaise)}
                       </div>
-                      <div className="text-[11px] text-[#6B5B5F]">per {product.unit}</div>
+                      <div className="text-[11px] text-[#6B5B5F]">{t("per")} {t(product.unit)}</div>
                     </div>
                   </div>
 
@@ -328,12 +331,12 @@ export default function SalesTerminalPage() {
                       onClick={() => handleInstantOneTap(product, "CASH")}
                       className="col-span-2 py-2.5 px-2 rounded-lg bg-[#4B101D] text-white font-bold text-xs hover:bg-[#3B0C16] active:scale-[0.98] disabled:opacity-50"
                     >
-                      +1 Cash
+                      {t("+1 Cash")}
                     </button>
                     <button
                       type="button"
                       onClick={() => addToCart(product)}
-                      title="Add to multi-item cart"
+                      title={t("Add to multi-item cart")}
                       className="py-2.5 rounded-lg border border-[#E6DFE1] bg-[#F8F5F5] text-[#4B101D] font-bold text-xs hover:border-[#7B1E32] flex items-center justify-center"
                     >
                       <Plus className="w-4 h-4" />
@@ -350,7 +353,7 @@ export default function SalesTerminalPage() {
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-base flex items-center gap-2">
               <ShoppingCart className="w-4 h-4 text-[#4B101D]" />
-              Order Cart
+              {t("Order Cart")}
             </h2>
             {cart.length > 0 && (
               <button
@@ -358,15 +361,14 @@ export default function SalesTerminalPage() {
                 onClick={() => setCart([])}
                 className="text-xs text-[#6B5B5F] hover:text-[#4B101D] inline-flex items-center gap-1"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Clear
+                <Trash2 className="w-3.5 h-3.5" /> {t("Clear")}
               </button>
             )}
           </div>
 
           {cart.length === 0 ? (
             <p className="text-xs text-[#6B5B5F] py-4 text-center">
-              Tap <strong>+1 Cash</strong> for instant single-item sales, or tap <strong>+</strong>{" "}
-              to build a multi-item / UPI / Udhari / Split order.
+              {t("Tap +1 Cash for instant single-item sales, or tap + to build a multi-item / UPI / Udhari / Split order.")}
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -405,7 +407,7 @@ export default function SalesTerminalPage() {
               ))}
 
               <div className="pt-2 border-t border-[#E6DFE1] flex items-center justify-between font-bold text-base">
-                <span>Total</span>
+                <span>{t("Total")}</span>
                 <span className="text-[#4B101D]">{formatPaise(cartTotalPaise)}</span>
               </div>
 
@@ -421,7 +423,7 @@ export default function SalesTerminalPage() {
                         : "bg-white text-[#211A1C] border-[#E6DFE1]"
                     }`}
                   >
-                    {mode}
+                    {t(mode)}
                   </button>
                 ))}
               </div>
@@ -430,21 +432,21 @@ export default function SalesTerminalPage() {
                 <div className="grid grid-cols-3 gap-2">
                   <input
                     type="number"
-                    placeholder="Cash ₹"
+                    placeholder={t("Cash ₹")}
                     value={splitCash}
                     onChange={(e) => setSplitCash(e.target.value)}
                     className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-xs"
                   />
                   <input
                     type="number"
-                    placeholder="UPI ₹"
+                    placeholder={t("UPI ₹")}
                     value={splitUpi}
                     onChange={(e) => setSplitUpi(e.target.value)}
                     className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-xs"
                   />
                   <input
                     type="number"
-                    placeholder="Udhari ₹"
+                    placeholder={t("Udhari ₹")}
                     value={splitUdhari}
                     onChange={(e) => setSplitUdhari(e.target.value)}
                     className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-xs"
@@ -455,17 +457,17 @@ export default function SalesTerminalPage() {
               {(paymentMode === "UDHARI" || (paymentMode === "SPLIT" && Number(splitUdhari) > 0)) && (
                 <div>
                   <label className="block text-xs font-medium mb-1 flex items-center gap-1">
-                    <UserCheck className="w-3.5 h-3.5 text-[#4B101D]" /> Select Customer
+                    <UserCheck className="w-3.5 h-3.5 text-[#4B101D]" /> {t("Select Customer")}
                   </label>
                   <select
                     value={selectedCustomerId}
                     onChange={(e) => setSelectedCustomerId(e.target.value)}
                     className="w-full px-2.5 py-2 rounded-lg border border-[#E6DFE1] bg-white text-xs"
                   >
-                    <option value="">-- Choose customer --</option>
+                    <option value="">{t("-- Choose customer --")}</option>
                     {customers.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.name} ({c.phone}) — Bal: {formatPaise(c.creditAccount?.cachedBalancePaise ?? 0)}
+                        {c.name} ({c.phone}) — {t("Bal:")} {formatPaise(c.creditAccount?.cachedBalancePaise ?? 0)}
                       </option>
                     ))}
                   </select>
@@ -478,7 +480,7 @@ export default function SalesTerminalPage() {
                 onClick={handleCheckout}
                 className="w-full py-3 rounded-lg bg-[#4B101D] text-white font-bold text-sm hover:bg-[#3B0C16] disabled:opacity-50"
               >
-                {submitting ? "Recording..." : `Complete Sale (${formatPaise(cartTotalPaise)})`}
+                {submitting ? t("Recording...") : `${t("Complete Sale")} (${formatPaise(cartTotalPaise)})`}
               </button>
             </div>
           )}

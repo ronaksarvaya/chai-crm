@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Wallet, ArrowRightLeft } from "lucide-react";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface CashAccount {
   id: string;
@@ -32,6 +33,7 @@ interface CashHandover {
 }
 
 export default function CashCustodyPage() {
+  const { t, locale } = useTranslation();
   const [accounts, setAccounts] = useState<CashAccount[]>([]);
   const [closings, setClosings] = useState<CashClosing[]>([]);
   const [handovers, setHandovers] = useState<CashHandover[]>([]);
@@ -53,7 +55,8 @@ export default function CashCustodyPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   const submitClosing = async (e: React.FormEvent) => {
@@ -69,12 +72,12 @@ export default function CashCustodyPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Closing failed");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Closing failed"));
       return;
     }
     setDeclaredRupees("");
     setExplanation("");
-    setMsg("Shift cash closing recorded.");
+    setMsg(t("Shift cash closing recorded."));
     await loadData();
   };
 
@@ -92,12 +95,12 @@ export default function CashCustodyPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Handover failed");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Handover failed"));
       return;
     }
     setHandoverRupees("");
     setHandoverRef("");
-    setMsg("Handover initiated — awaiting receiver confirmation.");
+    setMsg(t("Handover initiated — awaiting receiver confirmation."));
     await loadData();
   };
 
@@ -113,9 +116,9 @@ export default function CashCustodyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="cash-custody" className="text-xl font-bold">Cash Custody & Settlement</h1>
+        <h1 data-tour-target="cash-custody" className="text-xl font-bold">{t("Cash Custody & Settlement")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          Physical cash held by employees is tracked separately from revenue. Handovers require receiver confirmation.
+          {t("Physical cash held by employees is tracked separately from revenue. Handovers require receiver confirmation.")}
         </p>
       </div>
 
@@ -129,7 +132,7 @@ export default function CashCustodyPage() {
         {accounts.map((a) => (
           <div key={a.id} className="p-4 rounded-xl border border-[#E6DFE1] bg-[#F8F5F5]">
             <div className="text-xs text-[#6B5B5F] flex items-center gap-1.5">
-              <Wallet className="w-3.5 h-3.5 text-[#4B101D]" /> {a.label}
+                <Wallet className="w-3.5 h-3.5 text-[#4B101D]" /> {translateInterfaceMessage(a.label, locale)}
             </div>
             <div className="text-2xl font-bold text-[#4B101D] mt-1">
               {formatPaise(a.cachedBalancePaise)}
@@ -140,19 +143,19 @@ export default function CashCustodyPage() {
 
       <div className="grid md:grid-cols-2 gap-4">
         <form onSubmit={submitClosing} className="p-4 rounded-xl border border-[#E6DFE1] space-y-3">
-          <h2 data-tour-target="cash-closing" className="font-semibold text-sm">Declare Shift Cash Closing</h2>
+          <h2 data-tour-target="cash-closing" className="font-semibold text-sm">{t("Declare Shift Cash Closing")}</h2>
           <input
             type="number"
             required
             min="0"
-            placeholder="Declared Physical Cash (₹)"
+            placeholder={t("Declared Physical Cash (₹)")}
             value={declaredRupees}
             onChange={(e) => setDeclaredRupees(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
           />
           <input
             type="text"
-            placeholder="Explanation (required if discrepancy)"
+            placeholder={t("Explanation (required if discrepancy)")}
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -161,26 +164,26 @@ export default function CashCustodyPage() {
             type="submit"
             className="w-full py-2.5 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
           >
-            Submit Cash Closing
+            {t("Submit Cash Closing")}
           </button>
         </form>
 
         <form onSubmit={initiateHandover} className="p-4 rounded-xl border border-[#E6DFE1] space-y-3">
           <h2 data-tour-target="cash-handover" className="font-semibold text-sm flex items-center gap-1.5">
-            <ArrowRightLeft className="w-4 h-4 text-[#4B101D]" /> Hand Over Cash to Owner
+            <ArrowRightLeft className="w-4 h-4 text-[#4B101D]" /> {t("Hand Over Cash to Owner")}
           </h2>
           <input
             type="number"
             required
             min="1"
-            placeholder="Amount to Hand Over (₹)"
+            placeholder={t("Amount to Hand Over (₹)")}
             value={handoverRupees}
             onChange={(e) => setHandoverRupees(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
           />
           <input
             type="text"
-            placeholder="Reference / Note (optional)"
+            placeholder={t("Reference / Note (optional)")}
             value={handoverRef}
             onChange={(e) => setHandoverRef(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -189,14 +192,14 @@ export default function CashCustodyPage() {
             type="submit"
             className="w-full py-2.5 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
           >
-            Initiate Handover
+            {t("Initiate Handover")}
           </button>
         </form>
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <h2 className="font-semibold text-sm">Cash Handovers</h2>
+          <h2 className="font-semibold text-sm">{t("Cash Handovers")}</h2>
           {handovers.map((h) => (
             <div key={h.id} className="p-3 rounded-xl border border-[#E6DFE1] flex items-center justify-between text-xs">
               <div>
@@ -210,35 +213,35 @@ export default function CashCustodyPage() {
                     onClick={() => confirmHandover(h.id, true)}
                     className="px-2.5 py-1 rounded bg-[#4B101D] text-white font-semibold"
                   >
-                    Confirm Receipt
+                    {t("Confirm Receipt")}
                   </button>
                   <button
                     type="button"
                     onClick={() => confirmHandover(h.id, false)}
                     className="px-2.5 py-1 rounded border border-[#E6DFE1]"
                   >
-                    Reject
+                    {t("Reject")}
                   </button>
                 </div>
               ) : (
-                <span className="px-2 py-0.5 rounded-full bg-[#F8F5F5] font-semibold">{h.status}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#F8F5F5] font-semibold">{t(h.status)}</span>
               )}
             </div>
           ))}
         </div>
 
         <div className="space-y-2">
-          <h2 className="font-semibold text-sm">Recent Shift Closings</h2>
+          <h2 className="font-semibold text-sm">{t("Recent Shift Closings")}</h2>
           {closings.map((c) => (
             <div key={c.id} className="p-3 rounded-xl border border-[#E6DFE1] text-xs space-y-1">
               <div className="flex justify-between font-semibold">
                 <span>{c.employee.displayName}</span>
                 <span className={c.differencePaise === 0 ? "text-green-700" : "text-red-700"}>
-                  Diff: {formatPaise(c.differencePaise)}
+                  {t("Diff:")} {formatPaise(c.differencePaise)}
                 </span>
               </div>
               <div className="text-[#6B5B5F]">
-                Expected {formatPaise(c.expectedPaise)} • Declared {formatPaise(c.declaredPaise)}
+                {t("Expected")} {formatPaise(c.expectedPaise)} • {t("Declared")} {formatPaise(c.declaredPaise)}
               </div>
             </div>
           ))}

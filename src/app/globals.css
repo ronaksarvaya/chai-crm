@@ -20,7 +20,7 @@
   --color-surface-light: var(--surface-light);
   --color-border-neutral: var(--border-neutral);
   --color-muted-text: var(--muted-text);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 

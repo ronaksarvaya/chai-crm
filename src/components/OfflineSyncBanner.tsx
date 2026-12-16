@@ -3,8 +3,10 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { RefreshCw, WifiOff, CloudUpload } from "lucide-react";
 import { getPendingOfflineSales, updateOfflineSaleStatus } from "@/lib/offline/indexeddb";
+import { useTranslation } from "@/lib/i18n";
 
 export function OfflineSyncBanner({ onSynced }: { onSynced?: () => void }) {
+  const { t, locale } = useTranslation();
   const [online, setOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [syncing, setSyncing] = useState(false);
@@ -59,8 +61,8 @@ export function OfflineSyncBanner({ onSynced }: { onSynced?: () => void }) {
   }, [onSynced, refreshPending]);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
-    refreshPending();
+    const onlineTimer = window.setTimeout(() => setOnline(navigator.onLine), 0);
+    const pendingTimer = window.setTimeout(() => void refreshPending(), 0);
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
@@ -77,6 +79,8 @@ export function OfflineSyncBanner({ onSynced }: { onSynced?: () => void }) {
     const timer = setInterval(refreshPending, 5000);
 
     return () => {
+      window.clearTimeout(onlineTimer);
+      window.clearTimeout(pendingTimer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
       clearInterval(timer);
@@ -95,8 +99,8 @@ export function OfflineSyncBanner({ onSynced }: { onSynced?: () => void }) {
         {!online ? <WifiOff className="w-4 h-4" /> : <CloudUpload className="w-4 h-4" />}
         <span>
           {!online
-            ? `Offline Mode — ${pendingCount} pending transaction(s) saved locally`
-            : `${pendingCount} offline transaction(s) waiting to sync`}
+            ? `${t("Offline Mode")} — ${pendingCount} ${locale === "hi" ? "लंबित लेन-देन स्थानीय रूप से सहेजे गए" : locale === "mr" ? "प्रलंबित व्यवहार स्थानिकरित्या जतन" : locale === "gu" ? "બાકી વ્યવહારો સ્થાનિક રીતે સાચવાયા" : "pending transaction(s) saved locally"}`
+            : `${pendingCount} ${locale === "hi" ? "ऑफलाइन लेन-देन सिंक होने की प्रतीक्षा में" : locale === "mr" ? "ऑफलाइन व्यवहार सिंक होण्याच्या प्रतीक्षेत" : locale === "gu" ? "ઑફલાઇન વ્યવહારો સિંક થવાની રાહમાં" : "offline transaction(s) waiting to sync"}`}
         </span>
       </div>
       {online && pendingCount > 0 && (
@@ -107,7 +111,7 @@ export function OfflineSyncBanner({ onSynced }: { onSynced?: () => void }) {
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#4B101D] text-white hover:bg-[#3B0C16] disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-          {syncing ? "Syncing..." : "Sync Now"}
+          {syncing ? t("Syncing...") : t("Sync Now")}
         </button>
       )}
     </div>

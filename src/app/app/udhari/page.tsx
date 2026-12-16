@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BookOpen, CheckCircle2, QrCode, ShieldCheck, UserPlus } from "lucide-react";
 import QRCode from "qrcode";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface Customer {
   id: string;
@@ -36,6 +37,7 @@ interface Dispute {
 }
 
 export default function UdhariPage() {
+  const { t, locale } = useTranslation();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [disputes, setDisputes] = useState<Dispute[]>([]);
@@ -67,7 +69,8 @@ export default function UdhariPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   const createCustomer = async (e: React.FormEvent) => {
@@ -84,12 +87,12 @@ export default function UdhariPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Failed to add customer");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Failed to add customer"));
       return;
     }
     setCName("");
     setCPhone("");
-    setMsg("Customer created.");
+    setMsg(t("Customer created."));
     await loadData();
   };
 
@@ -109,7 +112,7 @@ export default function UdhariPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Repayment failed");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Repayment failed"));
       return;
     }
     setRepayAmt("");
@@ -126,7 +129,7 @@ export default function UdhariPage() {
         qrDataUrl,
       });
     }
-    setMsg(`Repayment recorded (${json.payment.receiptNumber}).`);
+    setMsg(t("Repayment recorded ({{receipt}}).", { receipt: json.payment.receiptNumber }));
     await loadData();
   };
 
@@ -143,12 +146,12 @@ export default function UdhariPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Verification failed");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Verification failed"));
       return;
     }
     setChallenge(null);
     setOtpInput("");
-    setMsg("Payment marked as Customer Acknowledged!");
+    setMsg(t("Payment marked as Customer Acknowledged!"));
     await loadData();
   };
 
@@ -177,9 +180,9 @@ export default function UdhariPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="udhari-ledger" className="text-xl font-bold">Udhari / Khata & Repayments</h1>
+        <h1 data-tour-target="udhari-ledger" className="text-xl font-bold">{t("Udhari / Khata & Repayments")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          Customer credit ledgers, repayments with customer verification, approvals, and disputes.
+          {t("Customer credit ledgers, repayments with customer verification, approvals, and disputes.")}
         </p>
       </div>
 
@@ -195,7 +198,7 @@ export default function UdhariPage() {
           className="p-4 rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] space-y-3"
         >
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#4B101D]" /> Collect Repayment
+            <ShieldCheck className="w-4 h-4 text-[#4B101D]" /> {t("Collect Repayment")}
           </h2>
           <select
             required
@@ -203,10 +206,10 @@ export default function UdhariPage() {
             onChange={(e) => setRepayCustId(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           >
-            <option value="">-- Select Customer --</option>
+            <option value="">{t("-- Select Customer --")}</option>
             {customers.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.phone}) — Due: {formatPaise(c.creditAccount?.cachedBalancePaise ?? 0)}
+                {c.name} ({c.phone}) — {t("Due:")} {formatPaise(c.creditAccount?.cachedBalancePaise ?? 0)}
               </option>
             ))}
           </select>
@@ -215,7 +218,7 @@ export default function UdhariPage() {
               type="number"
               required
               min="1"
-              placeholder="Amount ₹"
+              placeholder={t("Amount ₹")}
               value={repayAmt}
               onChange={(e) => setRepayAmt(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -225,9 +228,9 @@ export default function UdhariPage() {
               onChange={(e) => setRepayMethod(e.target.value as "CASH" | "UPI" | "OTHER")}
               className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             >
-              <option value="CASH">Cash</option>
-              <option value="UPI">UPI</option>
-              <option value="OTHER">Other</option>
+              <option value="CASH">{t("Cash")}</option>
+              <option value="UPI">{t("UPI")}</option>
+              <option value="OTHER">{t("Other")}</option>
             </select>
             <select
               value={verifyMethod}
@@ -236,33 +239,33 @@ export default function UdhariPage() {
               }
               className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             >
-              <option value="OTP">OTP Verify</option>
-              <option value="CUSTOMER_QR">Customer QR</option>
-              <option value="VENDOR_PIN">Vendor PIN</option>
-              <option value="NONE">No Verify</option>
+              <option value="OTP">{t("OTP Verify")}</option>
+              <option value="CUSTOMER_QR">{t("Customer QR")}</option>
+              <option value="VENDOR_PIN">{t("Vendor PIN")}</option>
+              <option value="NONE">{t("No Verify")}</option>
             </select>
           </div>
           <button
             type="submit"
             className="w-full py-2.5 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
           >
-            Record Repayment
+            {t("Record Repayment")}
           </button>
 
           {challenge && (
             <div className="p-3 rounded-lg bg-white border border-[#4B101D] space-y-2 text-xs">
-              <div className="font-bold text-[#4B101D]">Customer Acknowledgement Pending</div>
+              <div className="font-bold text-[#4B101D]">{t("Customer Acknowledgement Pending")}</div>
               {challenge.otp && (
                 <div>
-                  Customer OTP (send to customer): <strong>{challenge.otp}</strong>
+                  {t("Customer OTP (send to customer):")} <strong>{challenge.otp}</strong>
                 </div>
               )}
               {challenge.qrDataUrl && (
                 <div className="flex items-center gap-3">
-                  <img src={challenge.qrDataUrl} alt="Customer QR" className="w-24 h-24 border" />
+                  <img src={challenge.qrDataUrl} alt={t("Customer QR")} className="w-24 h-24 border" />
                   <span className="text-[#6B5B5F]">
                     <QrCode className="w-4 h-4 inline mr-1" />
-                    Customer scans QR to confirm payment.
+                    {t("Customer scans QR to confirm payment.")}
                   </span>
                 </div>
               )}
@@ -270,7 +273,7 @@ export default function UdhariPage() {
                 {challenge.otp && (
                   <input
                     type="text"
-                    placeholder="Enter OTP"
+                    placeholder={t("Enter OTP")}
                     value={otpInput}
                     onChange={(e) => setOtpInput(e.target.value)}
                     className="px-2 py-1.5 rounded border border-[#E6DFE1] flex-1"
@@ -281,7 +284,7 @@ export default function UdhariPage() {
                   onClick={confirmOtp}
                   className="px-3 py-1.5 rounded bg-[#4B101D] text-white font-semibold"
                 >
-                  Verify Acknowledgement
+                  {t("Verify Acknowledgement")}
                 </button>
               </div>
             </div>
@@ -293,13 +296,13 @@ export default function UdhariPage() {
           className="p-4 rounded-xl border border-[#E6DFE1] bg-white space-y-3 h-fit"
         >
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
-            <UserPlus className="w-4 h-4 text-[#4B101D]" /> Add Customer
+            <UserPlus className="w-4 h-4 text-[#4B101D]" /> {t("Add Customer")}
           </h2>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="text"
               required
-              placeholder="Customer Name"
+              placeholder={t("Customer Name")}
               value={cName}
               onChange={(e) => setCName(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -307,7 +310,7 @@ export default function UdhariPage() {
             <input
               type="tel"
               required
-              placeholder="Phone"
+              placeholder={t("Phone")}
               value={cPhone}
               onChange={(e) => setCPhone(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -316,7 +319,7 @@ export default function UdhariPage() {
           <div className="flex items-center gap-2">
             <input
               type="number"
-              placeholder="Credit Limit ₹"
+              placeholder={t("Credit Limit ₹")}
               value={cLimit}
               onChange={(e) => setCLimit(e.target.value)}
               className="w-36 px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -325,7 +328,7 @@ export default function UdhariPage() {
               type="submit"
               className="ml-auto px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
             >
-              Create Customer
+              {t("Create Customer")}
             </button>
           </div>
         </form>
@@ -333,7 +336,7 @@ export default function UdhariPage() {
 
       {approvals.filter((a) => a.status === "PENDING").length > 0 && (
         <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 space-y-2">
-          <h2 className="font-semibold text-sm text-amber-900">Pending Udhari Approvals</h2>
+          <h2 className="font-semibold text-sm text-amber-900">{t("Pending Udhari Approvals")}</h2>
           {approvals
             .filter((a) => a.status === "PENDING")
             .map((a) => (
@@ -342,8 +345,8 @@ export default function UdhariPage() {
                 className="p-3 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div>
-                  <strong>{a.sale.customer?.name}</strong> — {formatPaise(a.amountPaise)} (by{" "}
-                  {a.sale.employee.displayName}): {a.reason}
+                  <strong>{a.sale.customer?.name}</strong> — {formatPaise(a.amountPaise)} ({t("by")} {" "}
+                  {a.sale.employee.displayName}): {translateInterfaceMessage(a.reason, locale)}
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -351,14 +354,14 @@ export default function UdhariPage() {
                     onClick={() => reviewApproval(a.id, "APPROVED")}
                     className="px-3 py-1 rounded bg-[#4B101D] text-white font-semibold"
                   >
-                    Approve
+                    {t("Approve")}
                   </button>
                   <button
                     type="button"
                     onClick={() => reviewApproval(a.id, "REJECTED")}
                     className="px-3 py-1 rounded border border-[#E6DFE1]"
                   >
-                    Reject
+                    {t("Reject")}
                   </button>
                 </div>
               </div>
@@ -368,7 +371,7 @@ export default function UdhariPage() {
 
       {disputes.filter((d) => d.status === "OPEN").length > 0 && (
         <div className="p-4 rounded-xl border border-red-200 bg-red-50 space-y-2">
-          <h2 className="font-semibold text-sm text-red-900">Open Customer Disputes</h2>
+          <h2 className="font-semibold text-sm text-red-900">{t("Open Customer Disputes")}</h2>
           {disputes
             .filter((d) => d.status === "OPEN")
             .map((d) => (
@@ -377,8 +380,8 @@ export default function UdhariPage() {
                 className="p-3 rounded-lg bg-white border border-red-200 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div>
-                  <strong>{d.customer.name}</strong> claimed{" "}
-                  {formatPaise(d.claimedAmountPaise)} ({d.paymentMethod}): &ldquo;
+                  <strong>{d.customer.name}</strong> {t("claimed")} {" "}
+                  {formatPaise(d.claimedAmountPaise)} ({t(d.paymentMethod)}): &ldquo;
                   {d.customerStatement}&rdquo;
                 </div>
                 <div className="flex gap-2">
@@ -387,14 +390,14 @@ export default function UdhariPage() {
                     onClick={() => resolveDispute(d.id, "RESOLVED_VALID")}
                     className="px-2.5 py-1 rounded bg-[#4B101D] text-white font-semibold"
                   >
-                    Mark Valid
+                    {t("Mark Valid")}
                   </button>
                   <button
                     type="button"
                     onClick={() => resolveDispute(d.id, "RESOLVED_REJECTED")}
                     className="px-2.5 py-1 rounded border border-[#E6DFE1]"
                   >
-                    Reject
+                    {t("Reject")}
                   </button>
                 </div>
               </div>
@@ -404,7 +407,7 @@ export default function UdhariPage() {
 
       <div className="space-y-2">
         <h2 className="font-semibold text-sm flex items-center gap-1.5">
-          <BookOpen className="w-4 h-4 text-[#4B101D]" /> Customer Khata Accounts
+          <BookOpen className="w-4 h-4 text-[#4B101D]" /> {t("Customer Khata Accounts")}
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {customers.map((c) => (
@@ -419,7 +422,7 @@ export default function UdhariPage() {
                     {formatPaise(c.creditAccount?.cachedBalancePaise ?? 0)}
                   </div>
                   <div className="text-[11px] text-[#6B5B5F]">
-                    Limit {formatPaise(c.creditLimitPaise)}
+                    {t("Limit")} {formatPaise(c.creditLimitPaise)}
                   </div>
                 </div>
               </div>
@@ -429,7 +432,7 @@ export default function UdhariPage() {
                   target="_blank"
                   className="text-[#4B101D] hover:underline inline-flex items-center gap-1"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Customer Self-Service Link
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("Customer Self-Service Link")}
                 </Link>
               </div>
             </div>

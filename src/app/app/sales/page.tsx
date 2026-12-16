@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { RotateCcw } from "lucide-react";
 import { formatPaise } from "@/lib/format";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface SaleRow {
   id: string;
@@ -18,6 +19,7 @@ interface SaleRow {
 }
 
 export default function SalesHistoryPage() {
+  const { t, locale } = useTranslation();
   const [sales, setSales] = useState<SaleRow[]>([]);
   const [reversingId, setReversingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -32,7 +34,8 @@ export default function SalesHistoryPage() {
   }, []);
 
   useEffect(() => {
-    loadSales();
+    const timer = window.setTimeout(() => void loadSales(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadSales]);
 
   const handleReverse = async (saleId: string) => {
@@ -45,12 +48,12 @@ export default function SalesHistoryPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Reversal failed");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Reversal failed"));
       return;
     }
     setReversingId(null);
     setReason("");
-    setMsg("Sale reversed and inventory/credit/cash adjusted.");
+    setMsg(t("Sale reversed and inventory/credit/cash adjusted."));
     await loadSales();
   };
 
@@ -58,9 +61,9 @@ export default function SalesHistoryPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 data-tour-target="sales-history" className="text-xl font-bold">Sales & Reversals</h1>
+          <h1 data-tour-target="sales-history" className="text-xl font-bold">{t("Sales & Reversals")}</h1>
           <p className="text-xs text-[#6B5B5F]">
-            Every sale has an immutable transaction record. Corrections use audited reversals.
+            {t("Every sale has an immutable transaction record. Corrections use audited reversals.")}
           </p>
         </div>
       </div>
@@ -74,7 +77,7 @@ export default function SalesHistoryPage() {
       <div className="space-y-3">
         {sales.length === 0 ? (
           <div className="p-8 text-center border border-[#E6DFE1] rounded-xl text-sm text-[#6B5B5F]">
-            No sales recorded yet.
+            {t("No sales recorded yet.")}
           </div>
         ) : (
           sales.map((s) => (
@@ -85,11 +88,11 @@ export default function SalesHistoryPage() {
                     {formatPaise(s.totalPaise)}
                   </span>{" "}
                   <span className="text-xs text-[#6B5B5F]">
-                    by {s.employee.displayName} • {new Date(s.serverCreatedAt).toLocaleString()}
+                    {t("by")} {s.employee.displayName} • {new Date(s.serverCreatedAt).toLocaleString()}
                   </span>
                   {s.customer && (
                     <span className="ml-2 text-xs font-medium text-[#7B1E32]">
-                      Customer: {s.customer.name}
+                      {t("Customer:")} {s.customer.name}
                     </span>
                   )}
                 </div>
@@ -103,7 +106,7 @@ export default function SalesHistoryPage() {
                         : "bg-amber-100 text-amber-800"
                     }`}
                   >
-                    {s.status}
+                    {t(s.status)}
                   </span>
                   {s.status === "COMPLETED" && (
                     <button
@@ -111,7 +114,7 @@ export default function SalesHistoryPage() {
                       onClick={() => setReversingId(s.id)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E6DFE1] text-xs hover:border-[#4B101D]"
                     >
-                      <RotateCcw className="w-3 h-3" /> Reverse
+                      <RotateCcw className="w-3 h-3" /> {t("Reverse")}
                     </button>
                   )}
                 </div>
@@ -119,18 +122,18 @@ export default function SalesHistoryPage() {
 
               <div className="text-xs text-[#6B5B5F] flex flex-wrap gap-3">
                 <span>
-                  Items:{" "}
+                  {t("Items")}:{" "}
                   {s.items.map((i) => `${i.productNameSnapshot} ×${i.quantity}`).join(", ")}
                 </span>
                 <span>
-                  Paid:{" "}
-                  {s.payments.map((p) => `${p.method} ${formatPaise(p.amountPaise)}`).join(" + ")}
+                  {t("Paid")}:{" "}
+                  {s.payments.map((p) => `${t(p.method)} ${formatPaise(p.amountPaise)}`).join(" + ")}
                 </span>
               </div>
 
               {s.reversal && (
                 <div className="text-xs text-red-700 bg-red-50 p-2 rounded">
-                  Reversed: {s.reversal.reason}
+                  {t("Reversed")}: {s.reversal.reason}
                 </div>
               )}
 
@@ -138,7 +141,7 @@ export default function SalesHistoryPage() {
                 <div className="pt-2 flex gap-2">
                   <input
                     type="text"
-                    placeholder="Reason for reversal..."
+                    placeholder={t("Reason for reversal...")}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     className="flex-1 px-3 py-1.5 rounded border border-[#E6DFE1] text-xs"
@@ -148,14 +151,14 @@ export default function SalesHistoryPage() {
                     onClick={() => handleReverse(s.id)}
                     className="px-3 py-1.5 rounded bg-[#4B101D] text-white text-xs font-semibold"
                   >
-                    Confirm Reversal
+                    {t("Confirm Reversal")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setReversingId(null)}
                     className="px-3 py-1.5 rounded border border-[#E6DFE1] text-xs"
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               )}

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Boxes } from "lucide-react";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface StockItem {
   id: string;
@@ -23,6 +24,7 @@ interface Movement {
 }
 
 export default function InventoryPage() {
+  const { t, locale } = useTranslation();
   const [items, setItems] = useState<StockItem[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [productId, setProductId] = useState("");
@@ -40,7 +42,8 @@ export default function InventoryPage() {
   }, []);
 
   useEffect(() => {
-    loadInventory();
+    const timer = window.setTimeout(() => void loadInventory(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadInventory]);
 
   const handleReconcile = async (e: React.FormEvent) => {
@@ -59,7 +62,7 @@ export default function InventoryPage() {
     if (res.ok) {
       setActualQty("");
       setReason("");
-      setMsg("Physical stock reconciled and logged.");
+      setMsg(t("Physical stock reconciled and logged."));
       await loadInventory();
     }
   };
@@ -67,9 +70,9 @@ export default function InventoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="inventory-ledger" className="text-xl font-bold">Inventory Ledger & Reconciliation</h1>
+        <h1 data-tour-target="inventory-ledger" className="text-xl font-bold">{t("Inventory Ledger & Reconciliation")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          Expected stock is calculated from append-only movements. Reconcile physical counts here.
+          {t("Expected stock is calculated from append-only movements. Reconcile physical counts here.")}
         </p>
       </div>
 
@@ -89,10 +92,10 @@ export default function InventoryPage() {
           onChange={(e) => setProductId(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
         >
-          <option value="">-- Select Product --</option>
+          <option value="">{t("-- Select Product --")}</option>
           {items.map((i) => (
             <option key={i.id} value={i.id}>
-              {i.name} (Exp: {i.expectedStock} {i.unit})
+              {i.name} ({t("Expected:")} {i.expectedStock} {t(i.unit)})
             </option>
           ))}
         </select>
@@ -100,7 +103,7 @@ export default function InventoryPage() {
           type="number"
           step="0.01"
           required
-          placeholder="Actual Physical Qty"
+          placeholder={t("Actual Physical Qty")}
           value={actualQty}
           onChange={(e) => setActualQty(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -108,7 +111,7 @@ export default function InventoryPage() {
         <input
           type="text"
           required
-          placeholder="Reason (e.g. Evening count)"
+          placeholder={t("Reason (e.g. Evening count)")}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -117,7 +120,7 @@ export default function InventoryPage() {
           type="submit"
           className="px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
         >
-          Reconcile Stock
+          {t("Reconcile Stock")}
         </button>
       </form>
 
@@ -130,44 +133,46 @@ export default function InventoryPage() {
               </span>
               {i.isLowStock && (
                 <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-800 text-[10px] font-bold">
-                  LOW
+                  {t("LOW")}
                 </span>
               )}
             </div>
             <div className="text-xl font-bold text-[#4B101D] mt-1">
-              {i.expectedStock} <span className="text-xs font-normal text-[#6B5B5F]">{i.unit}</span>
+              {i.expectedStock} <span className="text-xs font-normal text-[#6B5B5F]">{t(i.unit)}</span>
             </div>
           </div>
         ))}
       </div>
 
       <div className="space-y-2">
-        <h2 className="font-semibold text-sm">Recent Ledger Movements</h2>
+        <h2 className="font-semibold text-sm">{t("Recent Ledger Movements")}</h2>
         <div className="border border-[#E6DFE1] rounded-xl overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-[#F8F5F5] border-b border-[#E6DFE1]">
               <tr>
-                <th className="p-2.5">Product</th>
-                <th className="p-2.5">Type</th>
-                <th className="p-2.5">Delta</th>
-                <th className="p-2.5">Reason</th>
-                <th className="p-2.5">Time</th>
+                <th className="p-2.5">{t("Product")}</th>
+                <th className="p-2.5">{t("Type")}</th>
+                <th className="p-2.5">{t("Delta")}</th>
+                <th className="p-2.5">{t("Reason")}</th>
+                <th className="p-2.5">{t("Time")}</th>
               </tr>
             </thead>
             <tbody>
               {movements.map((m) => (
                 <tr key={m.id} className="border-b border-[#E6DFE1] last:border-0">
                   <td className="p-2.5 font-medium">{m.product.name}</td>
-                  <td className="p-2.5">{m.movementType}</td>
+                  <td className="p-2.5">{t(m.movementType)}</td>
                   <td
                     className={`p-2.5 font-bold ${
                       Number(m.quantityDelta) >= 0 ? "text-green-700" : "text-red-700"
                     }`}
                   >
                     {Number(m.quantityDelta) > 0 ? "+" : ""}
-                    {m.quantityDelta} {m.unit}
+                    {m.quantityDelta} {t(m.unit)}
                   </td>
-                  <td className="p-2.5 text-[#6B5B5F]">{m.reason || "—"}</td>
+                  <td className="p-2.5 text-[#6B5B5F]">
+                    {m.reason ? translateInterfaceMessage(m.reason, locale) : "—"}
+                  </td>
                   <td className="p-2.5 text-[#6B5B5F]">
                     {new Date(m.createdAt).toLocaleString()}
                   </td>

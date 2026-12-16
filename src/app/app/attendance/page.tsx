@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Clock } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 interface Shift {
   id: string;
@@ -12,6 +13,7 @@ interface Shift {
 }
 
 export default function AttendancePage() {
+  const { t } = useTranslation();
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [activeShift, setActiveShift] = useState<Shift | null>(null);
 
@@ -25,7 +27,8 @@ export default function AttendancePage() {
   }, []);
 
   useEffect(() => {
-    loadShifts();
+    const timer = window.setTimeout(() => void loadShifts(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadShifts]);
 
   const handleAction = async (action: "START" | "END") => {
@@ -41,10 +44,10 @@ export default function AttendancePage() {
     await fetch("/api/attendance/shifts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "MANUAL_CLOSE",
-        shiftId,
-        reason: "Manual closure by vendor admin",
+        body: JSON.stringify({
+          action: "MANUAL_CLOSE",
+          shiftId,
+          reason: "Manual closure by vendor admin",
       }),
     });
     await loadShifts();
@@ -54,9 +57,9 @@ export default function AttendancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 data-tour-target="attendance-shifts" className="text-xl font-bold">Attendance & Shifts</h1>
+          <h1 data-tour-target="attendance-shifts" className="text-xl font-bold">{t("Attendance & Shifts")}</h1>
           <p className="text-xs text-[#6B5B5F]">
-            Working hours are tracked via explicit shift start/end events, never login duration.
+            {t("Working hours are tracked via explicit shift start/end events, never login duration.")}
           </p>
         </div>
         <button
@@ -64,7 +67,7 @@ export default function AttendancePage() {
           onClick={() => handleAction(activeShift ? "END" : "START")}
           className="px-4 py-2.5 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
         >
-          {activeShift ? "End Active Shift" : "Start Shift"}
+          {activeShift ? t("End Active Shift") : t("Start Shift")}
         </button>
       </div>
 
@@ -79,14 +82,14 @@ export default function AttendancePage() {
               <div>
                 <div className="font-semibold">{s.employee.displayName}</div>
                 <div className="text-xs text-[#6B5B5F]">
-                  Start: {new Date(s.startAt).toLocaleString()}
-                  {s.endAt ? ` • End: ${new Date(s.endAt).toLocaleString()}` : " • In progress"}
+                  {t("Start:")} {new Date(s.startAt).toLocaleString()}
+                  {s.endAt ? ` • ${t("End:")} ${new Date(s.endAt).toLocaleString()}` : ` • ${t("In progress")}`}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full bg-[#F8F5F5] text-xs font-semibold">
-                {s.status}
+                {t(s.status)}
               </span>
               {s.status === "OPEN" && (
                 <button
@@ -94,7 +97,7 @@ export default function AttendancePage() {
                   onClick={() => manualClose(s.id)}
                   className="text-xs text-[#4B101D] hover:underline"
                 >
-                  Manual Close
+                  {t("Manual Close")}
                 </button>
               )}
             </div>

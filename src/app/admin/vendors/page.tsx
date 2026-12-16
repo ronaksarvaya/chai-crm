@@ -32,7 +32,8 @@ export default function AdminVendorsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   const handleCreate = async (e: React.FormEvent) => {

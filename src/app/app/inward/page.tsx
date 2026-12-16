@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Truck, CheckCircle2 } from "lucide-react";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 
 interface Supplier {
   id: string;
@@ -28,6 +29,7 @@ interface Receipt {
 }
 
 export default function InwardPage() {
+  const { t } = useTranslation();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
@@ -53,7 +55,8 @@ export default function InwardPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
   const addSupplier = async (e: React.FormEvent) => {
@@ -101,9 +104,9 @@ export default function InwardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="inward-receipts" className="text-xl font-bold">Inward & Stock Receipts</h1>
+        <h1 data-tour-target="inward-receipts" className="text-xl font-bold">{t("Inward & Stock Receipts")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          Record every stock delivery. Only confirmed receipts increase available inventory.
+          {t("Record every stock delivery. Only confirmed receipts increase available inventory.")}
         </p>
       </div>
 
@@ -113,7 +116,7 @@ export default function InwardPage() {
           className="p-4 rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] space-y-3"
         >
           <h2 className="font-semibold text-sm flex items-center gap-1.5">
-            <Truck className="w-4 h-4 text-[#4B101D]" /> Record Stock Receipt
+            <Truck className="w-4 h-4 text-[#4B101D]" /> {t("Record Stock Receipt")}
           </h2>
           <div className="grid grid-cols-2 gap-2">
             <select
@@ -121,7 +124,7 @@ export default function InwardPage() {
               onChange={(e) => setSupplierId(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             >
-              <option value="">-- Unlisted Supplier --</option>
+              <option value="">{t("-- Unlisted Supplier --")}</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -131,7 +134,7 @@ export default function InwardPage() {
             {!supplierId ? (
               <input
                 type="text"
-                placeholder="Supplier Name"
+                placeholder={t("Supplier Name")}
                 value={unlistedSupplier}
                 onChange={(e) => setUnlistedSupplier(e.target.value)}
                 className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -139,7 +142,7 @@ export default function InwardPage() {
             ) : (
               <input
                 type="text"
-                placeholder="Invoice Ref (optional)"
+                placeholder={t("Invoice Ref (optional)")}
                 value={invoiceRef}
                 onChange={(e) => setInvoiceRef(e.target.value)}
                 className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -154,10 +157,10 @@ export default function InwardPage() {
               onChange={(e) => setProductId(e.target.value)}
               className="col-span-2 px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             >
-              <option value="">-- Product --</option>
+              <option value="">{t("-- Product --")}</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.unit})
+                  {p.name} ({t(p.unit)})
                 </option>
               ))}
             </select>
@@ -166,7 +169,7 @@ export default function InwardPage() {
               step="0.01"
               value={qty}
               onChange={(e) => setQty(e.target.value)}
-              placeholder="Qty"
+              placeholder={t("Qty")}
               className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             />
             <select
@@ -174,11 +177,11 @@ export default function InwardPage() {
               onChange={(e) => setUnit(e.target.value)}
               className="px-2 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             >
-              <option value="pcs">pcs</option>
-              <option value="ml">ml</option>
-              <option value="l">l</option>
-              <option value="g">g</option>
-              <option value="kg">kg</option>
+              <option value="pcs">{t("pcs")}</option>
+              <option value="ml">{t("ml")}</option>
+              <option value="l">{t("l")}</option>
+              <option value="g">{t("g")}</option>
+              <option value="kg">{t("kg")}</option>
             </select>
           </div>
 
@@ -188,7 +191,7 @@ export default function InwardPage() {
               step="0.01"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="Unit cost ₹"
+              placeholder={t("Unit cost ₹")}
               className="w-32 px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
             />
             <label className="flex items-center gap-1.5 text-xs">
@@ -198,13 +201,13 @@ export default function InwardPage() {
                 onChange={(e) => setConfirmNow(e.target.checked)}
                 className="accent-[#4B101D]"
               />
-              Confirm immediately
+              {t("Confirm immediately")}
             </label>
             <button
               type="submit"
               className="px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
             >
-              Save Receipt
+              {t("Save Receipt")}
             </button>
           </div>
         </form>
@@ -213,12 +216,12 @@ export default function InwardPage() {
           onSubmit={addSupplier}
           className="p-4 rounded-xl border border-[#E6DFE1] bg-white space-y-3 h-fit"
         >
-          <h2 className="font-semibold text-sm">Add Supplier</h2>
+          <h2 className="font-semibold text-sm">{t("Add Supplier")}</h2>
           <div className="flex gap-2">
             <input
               type="text"
               required
-              placeholder="Supplier name (e.g. Amul Dairy)"
+              placeholder={t("Supplier name (e.g. Amul Dairy)")}
               value={supName}
               onChange={(e) => setSupName(e.target.value)}
               className="flex-1 px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
@@ -227,14 +230,14 @@ export default function InwardPage() {
               type="submit"
               className="px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
             >
-              Add
+              {t("Add")}
             </button>
           </div>
         </form>
       </div>
 
       <div className="space-y-2">
-        <h2 className="font-semibold text-sm">Receipt History</h2>
+        <h2 className="font-semibold text-sm">{t("Receipt History")}</h2>
         {receipts.map((r) => (
           <div
             key={r.id}
@@ -242,11 +245,11 @@ export default function InwardPage() {
           >
             <div>
               <div className="font-semibold">
-                {r.supplier?.name || r.unlistedSupplier || "Supplier"} —{" "}
+                {r.supplier?.name || r.unlistedSupplier || t("Supplier")} —{" "}
                 {formatPaise(r.totalCostPaise)}
               </div>
               <div className="text-xs text-[#6B5B5F]">
-                {r.items.map((i) => `${i.product.name} (${i.quantity} ${i.unit})`).join(", ")} •{" "}
+                {r.items.map((i) => `${i.product.name} (${i.quantity} ${t(i.unit)})`).join(", ")} •{" "}
                 {new Date(r.receiptDate).toLocaleDateString()}
               </div>
             </div>
@@ -258,7 +261,7 @@ export default function InwardPage() {
                     : "bg-amber-100 text-amber-800"
                 }`}
               >
-                {r.verificationStatus}
+                {t(r.verificationStatus)}
               </span>
               {r.verificationStatus === "DRAFT" && (
                 <button
@@ -266,7 +269,7 @@ export default function InwardPage() {
                   onClick={() => confirmDraft(r.id)}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#4B101D] text-white text-xs"
                 >
-                  <CheckCircle2 className="w-3 h-3" /> Confirm
+                  <CheckCircle2 className="w-3 h-3" /> {t("Confirm")}
                 </button>
               )}
             </div>

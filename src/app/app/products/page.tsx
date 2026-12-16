@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Plus, ChefHat } from "lucide-react";
 import { IconPicker, ProductIcon } from "@/components/ui/IconPicker";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface Product {
   id: string;
@@ -28,6 +29,7 @@ interface Product {
 }
 
 export default function ProductsPage() {
+  const { t, locale } = useTranslation();
   const [products, setProducts] = useState<Product[]>([]);
   const [name, setName] = useState("");
   const [productType, setProductType] = useState<"RAW_MATERIAL" | "SELLABLE" | "BOTH">("SELLABLE");
@@ -53,7 +55,8 @@ export default function ProductsPage() {
   }, []);
 
   useEffect(() => {
-    loadProducts();
+    const timer = window.setTimeout(() => void loadProducts(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadProducts]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -73,11 +76,11 @@ export default function ProductsPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Failed to create product");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Failed to create product"));
       return;
     }
     setName("");
-    setMsg("Product created.");
+    setMsg(t("Product created."));
     await loadProducts();
   };
 
@@ -120,7 +123,7 @@ export default function ProductsPage() {
     if (res.ok) {
       setRecipeTargetId(null);
       setRecipeIngredients([]);
-      setMsg("Recipe saved as new version.");
+      setMsg(t("Recipe saved as new version."));
       await loadProducts();
     }
   };
@@ -130,9 +133,9 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="products-catalog" className="text-xl font-bold">Products & Recipes</h1>
+        <h1 data-tour-target="products-catalog" className="text-xl font-bold">{t("Products & Recipes")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          Configure raw materials, sellable items, icons, prices, and versioned BOM recipes.
+          {t("Configure raw materials, sellable items, icons, prices, and versioned BOM recipes.")}
         </p>
       </div>
 
@@ -147,13 +150,13 @@ export default function ProductsPage() {
         className="p-4 rounded-xl border border-[#E6DFE1] bg-[#F8F5F5] space-y-4"
       >
         <h2 className="font-semibold text-sm flex items-center gap-1.5">
-          <Plus className="w-4 h-4 text-[#4B101D]" /> Add Product
+          <Plus className="w-4 h-4 text-[#4B101D]" /> {t("Add Product")}
         </h2>
         <div className="grid sm:grid-cols-5 gap-3">
           <input
             type="text"
             required
-            placeholder="Name (e.g. Cutting Chai)"
+            placeholder={t("Name (e.g. Cutting Chai)")}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -163,25 +166,25 @@ export default function ProductsPage() {
             onChange={(e) => setProductType(e.target.value as "RAW_MATERIAL" | "SELLABLE" | "BOTH")}
             className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           >
-            <option value="SELLABLE">Sellable</option>
-            <option value="RAW_MATERIAL">Raw Material</option>
-            <option value="BOTH">Both</option>
+            <option value="SELLABLE">{t("Sellable")}</option>
+            <option value="RAW_MATERIAL">{t("Raw Material")}</option>
+            <option value="BOTH">{t("Both")}</option>
           </select>
           <select
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
             className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           >
-            <option value="pcs">pcs</option>
-            <option value="ml">ml</option>
-            <option value="l">l</option>
-            <option value="g">g</option>
-            <option value="kg">kg</option>
+            <option value="pcs">{t("pcs")}</option>
+            <option value="ml">{t("ml")}</option>
+            <option value="l">{t("l")}</option>
+            <option value="g">{t("g")}</option>
+            <option value="kg">{t("kg")}</option>
           </select>
           <input
             type="number"
             step="0.01"
-            placeholder="Sell ₹"
+            placeholder={t("Sell ₹")}
             value={sellingPrice}
             onChange={(e) => setSellingPrice(e.target.value)}
             className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -189,13 +192,13 @@ export default function ProductsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-medium mb-1">Select Product Icon</label>
+          <label className="block text-xs font-medium mb-1">{t("Select Product Icon")}</label>
           <IconPicker value={icon} onChange={setIcon} />
         </div>
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-[#6B5B5F]">
-            <span>Purchase Price (₹):</span>
+            <span>{t("Purchase Price (₹):")}</span>
             <input
               type="number"
               step="0.01"
@@ -208,7 +211,7 @@ export default function ProductsPage() {
             type="submit"
             className="px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold hover:bg-[#3B0C16]"
           >
-            Save Product
+            {t("Save Product")}
           </button>
         </div>
       </form>
@@ -217,14 +220,14 @@ export default function ProductsPage() {
         <div className="p-4 rounded-xl border-2 border-[#4B101D] bg-white space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-sm flex items-center gap-1.5 text-[#4B101D]">
-              <ChefHat className="w-4 h-4" /> Configure Recipe Ingredients
+              <ChefHat className="w-4 h-4" /> {t("Configure Recipe Ingredients")}
             </h3>
             <button
               type="button"
               onClick={() => setRecipeTargetId(null)}
               className="text-xs text-[#6B5B5F]"
             >
-              Close
+              {t("Close")}
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -233,10 +236,10 @@ export default function ProductsPage() {
               onChange={(e) => setIngProductId(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
             >
-              <option value="">-- Raw Material --</option>
+              <option value="">{t("-- Raw Material --")}</option>
               {rawMaterials.map((rm) => (
-                <option key={rm.id} value={rm.id}>
-                  {rm.name} (base: {rm.unit})
+              <option key={rm.id} value={rm.id}>
+                {rm.name} ({t("base:")} {t(rm.unit)})
                 </option>
               ))}
             </select>
@@ -252,25 +255,25 @@ export default function ProductsPage() {
               onChange={(e) => setIngUnit(e.target.value)}
               className="px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
             >
-              <option value="ml">ml</option>
-              <option value="l">l</option>
-              <option value="g">g</option>
-              <option value="kg">kg</option>
-              <option value="pcs">pcs</option>
+              <option value="ml">{t("ml")}</option>
+              <option value="l">{t("l")}</option>
+              <option value="g">{t("g")}</option>
+              <option value="kg">{t("kg")}</option>
+              <option value="pcs">{t("pcs")}</option>
             </select>
             <button
               type="button"
               onClick={addRecipeIngredient}
               className="px-3 py-2 rounded-lg bg-[#F8F5F5] border border-[#E6DFE1] text-sm font-medium"
             >
-              Add Ingredient
+              {t("Add Ingredient")}
             </button>
           </div>
           {recipeIngredients.length > 0 && (
             <div className="space-y-1 text-xs">
               {recipeIngredients.map((i, idx) => (
                 <div key={idx}>
-                  • {i.name}: {i.quantity} {i.unit}
+                  • {i.name}: {i.quantity} {t(i.unit)}
                 </div>
               ))}
               <button
@@ -278,7 +281,7 @@ export default function ProductsPage() {
                 onClick={saveRecipe}
                 className="mt-2 px-4 py-2 rounded-lg bg-[#4B101D] text-white font-semibold"
               >
-                Publish Recipe Version
+                {t("Publish Recipe Version")}
               </button>
             </div>
           )}
@@ -301,7 +304,7 @@ export default function ProductsPage() {
                 <div>
                   <div className="font-semibold text-sm">{p.name}</div>
                   <div className="text-[11px] text-[#6B5B5F]">
-                    {p.productType} • Stock: {p.expectedStock} {p.unit}
+                    {t(p.productType === "SELLABLE" ? "Sellable" : p.productType === "RAW_MATERIAL" ? "Raw Material" : "Both")} • {t("Stock:")} {p.expectedStock} {t(p.unit)}
                   </div>
                 </div>
               </div>
@@ -312,9 +315,9 @@ export default function ProductsPage() {
 
             {p.recipe?.versions?.[0] && (
               <div className="text-[11px] text-[#6B5B5F] bg-[#F8F5F5] p-2 rounded">
-                Recipe v{p.recipe.versions[0].version}:{" "}
+                {t("Recipe v{{version}}:", { version: p.recipe.versions[0].version })}{" "}
                 {p.recipe.versions[0].ingredients
-                  .map((i) => `${i.quantity}${i.unit} ${i.ingredientProduct.name}`)
+                  .map((i) => `${i.quantity}${t(i.unit)} ${i.ingredientProduct.name}`)
                   .join(", ")}
               </div>
             )}
@@ -329,7 +332,7 @@ export default function ProductsPage() {
                   }}
                   className="text-xs font-medium text-[#4B101D] hover:underline"
                 >
-                  Configure Recipe
+                  {t("Configure Recipe")}
                 </button>
               )}
               <button
@@ -337,7 +340,7 @@ export default function ProductsPage() {
                 onClick={() => toggleActive(p)}
                 className="text-xs text-[#6B5B5F] hover:text-[#211A1C] ml-auto"
               >
-                {p.active ? "Deactivate" : "Activate"}
+                {p.active ? t("Deactivate") : t("Activate")}
               </button>
             </div>
           </div>

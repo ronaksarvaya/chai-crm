@@ -24,6 +24,7 @@ import {
   Wine,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export const PRODUCT_ICON_MAP: Record<string, LucideIcon> = {
   Coffee,
@@ -68,6 +69,7 @@ export function IconPicker({
   value: string;
   onChange: (iconName: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="grid grid-cols-5 sm:grid-cols-10 gap-2 p-2 rounded-lg border border-[#E6DFE1] bg-[#F8F5F5]">
       {PRODUCT_ICON_NAMES.map((iconName) => {
@@ -77,7 +79,7 @@ export function IconPicker({
             key={iconName}
             type="button"
             onClick={() => onChange(iconName)}
-            title={iconName}
+            title={t(`icon.${iconName}`)}
             className={`flex items-center justify-center h-10 w-full rounded-md border transition-colors ${
               selected
                 ? "bg-[#4B101D] text-white border-[#4B101D]"

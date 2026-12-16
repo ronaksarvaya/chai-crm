@@ -10,6 +10,7 @@ import {
   HelpCircle,
   X,
 } from "lucide-react";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 export type GuidedTourRole = "VENDOR_ADMIN" | "EMPLOYEE";
 
@@ -255,6 +256,7 @@ export function GuidedTour({
   config: GuidedTourConfig;
   onClose: () => void;
 }) {
+  const { t, locale } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const steps = useMemo(
@@ -268,6 +270,12 @@ export function GuidedTour({
   const cardRef = useRef<HTMLDivElement>(null);
   const targetRectRef = useRef<ReturnType<typeof rectFor> | null>(null);
   const activeStep = steps[stepIndex] ?? steps[0];
+  const localizedStep = {
+    ...activeStep,
+    eyebrow: translateInterfaceMessage(activeStep.eyebrow, locale),
+    title: translateInterfaceMessage(activeStep.title, locale),
+    body: translateInterfaceMessage(activeStep.body, locale),
+  };
   const hasTargetRect = targetRect !== null;
 
   const updateTargetRect = useCallback((nextRect: ReturnType<typeof rectFor> | null) => {
@@ -410,23 +418,23 @@ export function GuidedTour({
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#F3C969]">
             <HelpCircle className="h-4 w-4" />
-            {activeStep.eyebrow}
+            {localizedStep.eyebrow}
           </div>
-          <button type="button" onClick={finish} className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Skip tour">
+          <button type="button" onClick={finish} className="rounded-lg p-1 text-white/70 hover:bg-white/10 hover:text-white" aria-label={t("Skip tour")}>
             <X className="h-4 w-4" />
           </button>
         </div>
-        <h2 id="tour-title" className="mt-4 text-xl font-bold tracking-tight">{activeStep.title}</h2>
-        <p className="mt-2 text-sm leading-6 text-[#F8F5F5]/85">{activeStep.body}</p>
+        <h2 id="tour-title" className="mt-4 text-xl font-bold tracking-tight">{localizedStep.title}</h2>
+        <p className="mt-2 text-sm leading-6 text-[#F8F5F5]/85">{localizedStep.body}</p>
         {targetMissing && (
           <p className="mt-3 rounded-lg border border-[#F3C969]/30 bg-[#F3C969]/10 px-3 py-2 text-xs text-[#F9E5A5]">
-            This screen is not available right now. You can continue safely.
+            {t("This screen is not available right now. You can continue safely.")}
           </p>
         )}
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/15 pt-4">
-          <button type="button" onClick={finish} className="text-xs font-semibold text-white/70 hover:text-white">Skip Tour</button>
+          <button type="button" onClick={finish} className="text-xs font-semibold text-white/70 hover:text-white">{t("Skip Tour")}</button>
           <div className="flex items-center gap-2">
-            <span className="mr-1 text-xs font-semibold text-white/65" aria-live="polite">Step {stepIndex + 1} of {steps.length}</span>
+            <span className="mr-1 text-xs font-semibold text-white/65" aria-live="polite">{t("Step {{current}} of {{total}}", { current: stepIndex + 1, total: steps.length })}</span>
             <button
               type="button"
               onClick={() => goToStep(stepIndex - 1)}
@@ -434,7 +442,7 @@ export function GuidedTour({
               className="inline-flex h-9 items-center gap-1 rounded-lg border border-white/20 px-2.5 text-xs font-semibold hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ChevronLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Previous</span>
+              <span className="hidden sm:inline">{t("Previous")}</span>
             </button>
             <button
               type="button"
@@ -442,7 +450,7 @@ export function GuidedTour({
               className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#F3C969] px-3 text-xs font-bold text-[#4B101D] hover:bg-[#F9E5A5]"
             >
               {isLast ? <CheckCircle2 className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
-              {isLast ? "Finish" : "Next"}
+              {isLast ? t("Finish") : t("Next")}
             </button>
           </div>
         </div>
@@ -450,7 +458,7 @@ export function GuidedTour({
 
       <div className="pointer-events-none fixed bottom-5 left-5 z-[85] hidden items-center gap-1.5 text-xs font-medium text-white/70 sm:flex">
         <ArrowLeft className="h-3.5 w-3.5" />
-        Follow the highlighted feature
+        {t("Follow the highlighted feature")}
       </div>
     </div>
   );

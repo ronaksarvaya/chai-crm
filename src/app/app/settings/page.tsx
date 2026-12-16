@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { Settings } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
 
 export default function VendorSettingsPage() {
+  const { t } = useTranslation();
   const [udhariMode, setUdhariMode] = useState("AUTO_WITHIN_LIMIT");
   const [requireShift, setRequireShift] = useState(false);
   const [offlineUdhari, setOfflineUdhari] = useState(false);
@@ -37,7 +39,7 @@ export default function VendorSettingsPage() {
     });
     if (res.ok) {
       setPin("");
-      setMsg("Settings updated.");
+      setMsg(t("Settings updated."));
     }
   };
 
@@ -45,10 +47,10 @@ export default function VendorSettingsPage() {
     <div className="max-w-xl space-y-6">
       <div>
         <h1 data-tour-target="settings-page" className="text-xl font-bold flex items-center gap-2">
-          <Settings className="w-5 h-5 text-[#4B101D]" /> Shop Settings
+          <Settings className="w-5 h-5 text-[#4B101D]" /> {t("Shop Settings")}
         </h1>
         <p className="text-xs text-[#6B5B5F]">
-          Configure Udhari approval rules, shift enforcement, and verification PIN.
+          {t("Configure Udhari approval rules, shift enforcement, and verification PIN.")}
         </p>
       </div>
 
@@ -60,15 +62,15 @@ export default function VendorSettingsPage() {
 
       <form onSubmit={handleSave} className="p-5 rounded-xl border border-[#E6DFE1] space-y-4">
         <div>
-          <label className="block text-sm font-medium mb-1">Udhari Approval Mode</label>
+          <label className="block text-sm font-medium mb-1">{t("Udhari Approval Mode")}</label>
           <select
             value={udhariMode}
             onChange={(e) => setUdhariMode(e.target.value)}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm bg-white"
           >
-            <option value="AUTO_WITHIN_LIMIT">Auto-approve within limits</option>
-            <option value="ABOVE_THRESHOLD">Require approval above threshold</option>
-            <option value="EVERY_CREDIT_SALE">Require approval for every credit sale</option>
+            <option value="AUTO_WITHIN_LIMIT">{t("Auto-approve within limits")}</option>
+            <option value="ABOVE_THRESHOLD">{t("Require approval above threshold")}</option>
+            <option value="EVERY_CREDIT_SALE">{t("Require approval for every credit sale")}</option>
           </select>
         </div>
 
@@ -79,7 +81,7 @@ export default function VendorSettingsPage() {
             onChange={(e) => setRequireShift(e.target.checked)}
             className="accent-[#4B101D]"
           />
-          Require active shift before employees can record sales
+          {t("Require active shift before employees can record sales")}
         </label>
 
         <label className="flex items-center gap-2 text-sm">
@@ -89,18 +91,18 @@ export default function VendorSettingsPage() {
             onChange={(e) => setOfflineUdhari(e.target.checked)}
             className="accent-[#4B101D]"
           />
-          Allow offline Udhari (restricted by default)
+          {t("Allow offline Udhari (restricted by default)")}
         </label>
 
         <div>
           <label className="block text-sm font-medium mb-1">
-            Vendor Verification PIN (4–8 digits, optional)
+            {t("Vendor Verification PIN (4–8 digits, optional)")}
           </label>
           <input
             type="password"
             value={pin}
             onChange={(e) => setPin(e.target.value)}
-            placeholder="Leave blank to keep existing"
+            placeholder={t("Leave blank to keep existing")}
             className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] text-sm"
           />
         </div>
@@ -109,7 +111,7 @@ export default function VendorSettingsPage() {
           type="submit"
           className="px-5 py-2.5 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
         >
-          Save Settings
+          {t("Save Settings")}
         </button>
       </form>
     </div>

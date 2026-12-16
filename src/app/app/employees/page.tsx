@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Users } from "lucide-react";
+import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface EmployeeRow {
   id: string;
@@ -21,6 +22,7 @@ interface EmployeeRow {
 }
 
 export default function EmployeesPage() {
+  const { t, locale } = useTranslation();
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
@@ -35,7 +37,8 @@ export default function EmployeesPage() {
   }, []);
 
   useEffect(() => {
-    loadEmployees();
+    const timer = window.setTimeout(() => void loadEmployees(), 0);
+    return () => window.clearTimeout(timer);
   }, [loadEmployees]);
 
   const addEmployee = async (e: React.FormEvent) => {
@@ -48,13 +51,13 @@ export default function EmployeesPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setMsg(json.error || "Failed to add employee");
+      setMsg(json.error ? translateInterfaceMessage(json.error, locale) : t("Failed to add employee"));
       return;
     }
     setDisplayName("");
     setPhone("");
     setPassword("");
-    setMsg("Employee added with default Udhari access OFF.");
+    setMsg(t("Employee added with default Udhari access OFF."));
     await loadEmployees();
   };
 
@@ -73,9 +76,9 @@ export default function EmployeesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 data-tour-target="employee-management" className="text-xl font-bold">Employees & Udhari Permissions</h1>
+        <h1 data-tour-target="employee-management" className="text-xl font-bold">{t("Employees & Udhari Permissions")}</h1>
         <p className="text-xs text-[#6B5B5F]">
-          New employees start with Udhari permissions OFF. Configure per-employee credit caps below.
+          {t("New employees start with Udhari permissions OFF. Configure per-employee credit caps below.")}
         </p>
       </div>
 
@@ -92,7 +95,7 @@ export default function EmployeesPage() {
         <input
           type="text"
           required
-          placeholder="Employee Name"
+          placeholder={t("Employee Name")}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -100,7 +103,7 @@ export default function EmployeesPage() {
         <input
           type="tel"
           required
-          placeholder="Phone"
+          placeholder={t("Phone")}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -109,7 +112,7 @@ export default function EmployeesPage() {
           type="password"
           required
           minLength={6}
-          placeholder="Password"
+          placeholder={t("Password")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
@@ -118,7 +121,7 @@ export default function EmployeesPage() {
           type="submit"
           className="px-4 py-2 rounded-lg bg-[#4B101D] text-white text-sm font-semibold"
         >
-          Add Employee
+          {t("Add Employee")}
         </button>
       </form>
 
@@ -144,13 +147,13 @@ export default function EmployeesPage() {
                   }
                   className="px-2.5 py-1.5 rounded-lg border border-[#E6DFE1] text-xs bg-[#F8F5F5]"
                 >
-                  <option value="NONE_NA">Credit Cap: N/A</option>
-                  <option value="FIXED_50">Credit Cap: ₹50</option>
-                  <option value="FIXED_100">Credit Cap: ₹100</option>
-                  <option value="FIXED_200">Credit Cap: ₹200</option>
-                  <option value="FIXED_500">Credit Cap: ₹500</option>
-                  <option value="FIXED_1000">Credit Cap: ₹1,000</option>
-                  <option value="CUSTOM">Credit Cap: Custom (₹250)</option>
+                  <option value="NONE_NA">{t("Credit Cap: N/A")}</option>
+                  <option value="FIXED_50">{t("Credit Cap: ₹50")}</option>
+                  <option value="FIXED_100">{t("Credit Cap: ₹100")}</option>
+                  <option value="FIXED_200">{t("Credit Cap: ₹200")}</option>
+                  <option value="FIXED_500">{t("Credit Cap: ₹500")}</option>
+                  <option value="FIXED_1000">{t("Credit Cap: ₹1,000")}</option>
+                  <option value="CUSTOM">{t("Credit Cap: Custom (₹250)")}</option>
                 </select>
               </div>
 
@@ -172,7 +175,7 @@ export default function EmployeesPage() {
                       onChange={(e) => updatePerm(emp.id, { [key]: e.target.checked })}
                       className="accent-[#4B101D]"
                     />
-                    <span>{label}</span>
+                    <span>{t(label)}</span>
                   </label>
                 ))}
               </div>

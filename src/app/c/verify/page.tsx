@@ -11,30 +11,33 @@ function VerifyContent() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    if (!token) {
-      setStatus("err");
-      setMsg("Missing verification token.");
-      return;
-    }
-    fetch("/api/verifications/confirm", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ confirmToken: token }),
-    })
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) {
-          setStatus("err");
-          setMsg(json.error || "Verification failed");
-        } else {
-          setStatus("ok");
-          setMsg("Thank you! Your payment acknowledgement has been verified and recorded.");
-        }
-      })
-      .catch(() => {
+    const timer = window.setTimeout(() => {
+      if (!token) {
         setStatus("err");
-        setMsg("Network error.");
-      });
+        setMsg("Missing verification token.");
+        return;
+      }
+      fetch("/api/verifications/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmToken: token }),
+      })
+        .then(async (res) => {
+          const json = await res.json();
+          if (!res.ok) {
+            setStatus("err");
+            setMsg(json.error || "Verification failed");
+          } else {
+            setStatus("ok");
+            setMsg("Thank you! Your payment acknowledgement has been verified and recorded.");
+          }
+        })
+        .catch(() => {
+          setStatus("err");
+          setMsg("Network error.");
+        });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [token]);
 
   return (

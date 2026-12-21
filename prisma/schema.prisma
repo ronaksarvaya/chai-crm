@@ -163,6 +163,11 @@ enum ClosingReviewStatus {
   REVIEWED_ACTION_TAKEN
 }
 
+enum UdhariInterfaceMode {
+  CLASSIC
+  WHATSAPP_CHAT
+}
+
 // ==========================================
 // IDENTITY & ACCESS
 // ==========================================
@@ -196,8 +201,9 @@ model Vendor {
   address                   String
   status                    VendorStatus       @default(ACTIVE)
   customerQrToken           String             @unique
-  udhariApprovalMode        UdhariApprovalMode @default(AUTO_WITHIN_LIMIT)
-  udhariApprovalThreshold   Int                @default(50000) // paise (₹500)
+  udhariApprovalMode        UdhariApprovalMode  @default(AUTO_WITHIN_LIMIT)
+  udhariApprovalThreshold   Int                 @default(50000) // paise (₹500)
+  udhariInterfaceMode       UdhariInterfaceMode @default(WHATSAPP_CHAT)
   requireActiveShiftForSales Boolean           @default(false)
   offlineUdhariEnabled      Boolean            @default(false)
   offlineUdhariLimitPaise   Int                @default(0)
@@ -583,6 +589,7 @@ model Customer {
   address          String?
   creditLimitPaise Int            @default(50000) // ₹500 default
   status           CustomerStatus @default(ACTIVE)
+  contactSource    String         @default("MANUAL") // MANUAL, PHONE_PICKER, VCF_IMPORT
   selfServiceToken String         @unique
   createdById      String
   createdAt        DateTime       @default(now())
@@ -605,12 +612,16 @@ model CustomerCreditAccount {
   vendorId           String
   customerId         String   @unique
   cachedBalancePaise Int      @default(0)
+  lastActivityAt     DateTime @default(now())
+  lastPreviewText    String?
+  lastPreviewType    String? // UDHARI | PAYMENT
   updatedAt          DateTime @updatedAt
 
   vendor   Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
   customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([vendorId])
+  @@index([vendorId, lastActivityAt])
   @@map("customer_credit_accounts")
 }
 
@@ -646,6 +657,7 @@ model CreditTransaction {
   sourceSaleId      String?
   sourcePaymentId   String?
   performedById     String
+  idempotencyKey    String?
   notes             String?
   createdAt         DateTime              @default(now())
 
@@ -653,27 +665,29 @@ model CreditTransaction {
   customer    Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
   allocations PaymentAllocation[]
 
+  @@unique([vendorId, idempotencyKey])
   @@index([vendorId, customerId, createdAt])
   @@index([vendorId, type])
   @@map("credit_transactions")
 }
 
 model CreditApproval {
-  id           String         @id @default(cuid())
-  vendorId     String
-  saleId       String         @unique
-  customerId   String
+  id            String         @id @default(cuid())
+  vendorId      String
+  saleId        String?        @unique
+  customerId    String
   requestedById String
-  amountPaise  Int
-  reason       String
-  status       ApprovalStatus @default(PENDING)
-  reviewedById String?
-  reviewedAt   DateTime?
-  reviewNote   String?
-  createdAt    DateTime       @default(now())
+  amountPaise   Int
+  reason        String
+  notes         String?
+  status        ApprovalStatus @default(PENDING)
+  reviewedById  String?
+  reviewedAt    DateTime?
+  reviewNote    String?
+  createdAt     DateTime       @default(now())
 
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  sale   Sale   @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  sale   Sale?  @relation(fields: [saleId], references: [id], onDelete: Cascade)
 
   @@index([vendorId, status])
   @@map("credit_approvals")

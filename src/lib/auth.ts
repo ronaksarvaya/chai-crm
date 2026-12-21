@@ -79,6 +79,7 @@ export interface AuthContext {
     requireActiveShiftForSales: boolean;
     udhariApprovalMode: string;
     udhariApprovalThreshold: number;
+    udhariInterfaceMode: "CLASSIC" | "WHATSAPP_CHAT";
     offlineUdhariEnabled: boolean;
     offlineUdhariLimitPaise: number;
   } | null;
@@ -187,6 +188,7 @@ export async function getAuthContext(): Promise<AuthContext | null> {
           requireActiveShiftForSales: session.vendor.requireActiveShiftForSales,
           udhariApprovalMode: session.vendor.udhariApprovalMode,
           udhariApprovalThreshold: session.vendor.udhariApprovalThreshold,
+          udhariInterfaceMode: session.vendor.udhariInterfaceMode,
           offlineUdhariEnabled: session.vendor.offlineUdhariEnabled,
           offlineUdhariLimitPaise: session.vendor.offlineUdhariLimitPaise,
         }

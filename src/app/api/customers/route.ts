@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { generateSecureToken, requireVendorContext } from "@/lib/auth";
 import { handleApiError, ServiceError } from "@/lib/api-utils";
+import { normalizeIndianPhone } from "@/lib/format";
 
 const createCustomerSchema = z.object({
   name: z.string().min(2).max(100),
@@ -62,8 +63,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const input = createCustomerSchema.parse(body);
 
+    const normalizedPhone = normalizeIndianPhone(input.phone);
+
     const dup = await prisma.customer.findUnique({
-      where: { vendorId_phone: { vendorId: ctx.vendor.id, phone: input.phone.trim() } },
+      where: { vendorId_phone: { vendorId: ctx.vendor.id, phone: normalizedPhone } },
     });
     if (dup) {
       throw new ServiceError("A customer with this phone number already exists", 409);
@@ -74,7 +77,7 @@ export async function POST(req: NextRequest) {
         data: {
           vendorId: ctx.vendor.id,
           name: input.name.trim(),
-          phone: input.phone.trim(),
+          phone: normalizedPhone,
           address: input.address?.trim() || null,
           creditLimitPaise: input.creditLimitPaise,
           selfServiceToken: generateSecureToken(16),

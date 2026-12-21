@@ -13,12 +13,14 @@ const createVendorSchema = z.object({
   address: z.string().trim().min(2).max(300),
   password: z.string().min(6).max(100),
   status: z.enum(["PENDING", "ACTIVE"]).default("ACTIVE"),
+  udhariInterfaceMode: z.enum(["CLASSIC", "WHATSAPP_CHAT"]).default("WHATSAPP_CHAT"),
 });
 
-const updateVendorStatusSchema = z.object({
+const updateVendorSchema = z.object({
   vendorId: z.string().min(1),
-  status: z.enum(["PENDING", "ACTIVE", "SUSPENDED"]),
-  reason: z.string().min(3).max(300),
+  status: z.enum(["PENDING", "ACTIVE", "SUSPENDED"]).optional(),
+  udhariInterfaceMode: z.enum(["CLASSIC", "WHATSAPP_CHAT"]).optional(),
+  reason: z.string().min(3).max(300).optional(),
 });
 
 export async function GET() {
@@ -79,6 +81,7 @@ export async function POST(req: NextRequest) {
           email,
           address: input.address.trim(),
           status: input.status,
+          udhariInterfaceMode: input.udhariInterfaceMode,
           customerQrToken: generateSecureToken(16),
         },
       });
@@ -161,7 +164,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const ctx = await requireSuperAdmin();
     const body = await req.json();
-    const input = updateVendorStatusSchema.parse(body);
+    const input = updateVendorSchema.parse(body);
 
     const existing = await prisma.vendor.findUnique({ where: { id: input.vendorId } });
     if (!existing) {
@@ -171,17 +174,28 @@ export async function PATCH(req: NextRequest) {
     const updated = await prisma.$transaction(async (tx) => {
       const v = await tx.vendor.update({
         where: { id: existing.id },
-        data: { status: input.status },
+        data: {
+          ...(input.status ? { status: input.status } : {}),
+          ...(input.udhariInterfaceMode ? { udhariInterfaceMode: input.udhariInterfaceMode } : {}),
+        },
       });
 
       await logAudit(tx, {
         vendorId: existing.id,
         actorUserId: ctx.user.id,
         actorRole: ctx.user.globalRole,
-        action: `VENDOR_STATUS_${input.status}`,
+        action: input.udhariInterfaceMode
+          ? `VENDOR_INTERFACE_${input.udhariInterfaceMode}`
+          : `VENDOR_STATUS_${input.status ?? existing.status}`,
         entityType: "Vendor",
         entityId: existing.id,
-        metadata: { previousStatus: existing.status, newStatus: input.status, reason: input.reason },
+        metadata: {
+          previousStatus: existing.status,
+          newStatus: input.status ?? existing.status,
+          previousInterface: existing.udhariInterfaceMode,
+          newInterface: input.udhariInterfaceMode ?? existing.udhariInterfaceMode,
+          reason: input.reason ?? "Updated by Super Admin",
+        },
       });
 
       return v;

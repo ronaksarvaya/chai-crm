@@ -11,29 +11,18 @@ export async function computeLedgerBalancePaise(
   vendorId: string,
   customerId: string
 ): Promise<number> {
-  const txs = await db.creditTransaction.findMany({
-    where: { vendorId, customerId },
-    select: { type: true, amountPaise: true },
-  });
-
-  let balance = 0;
-  for (const t of txs) {
-    switch (t.type) {
-      case "CREDIT_ISSUANCE":
-      case "REPAYMENT_REVERSAL":
-        balance += t.amountPaise;
-        break;
-      case "REPAYMENT":
-      case "CREDIT_REVERSAL":
-      case "WRITE_OFF":
-        balance -= t.amountPaise;
-        break;
-      case "ADJUSTMENT":
-        balance += t.amountPaise; // signed adjustment
-        break;
-    }
-  }
-  return balance;
+  const rows = await db.$queryRaw<Array<{ balance: bigint | number | null }>>`
+    SELECT COALESCE(SUM(
+      CASE
+        WHEN "type" IN ('CREDIT_ISSUANCE', 'REPAYMENT_REVERSAL', 'ADJUSTMENT') THEN "amountPaise"
+        WHEN "type" IN ('REPAYMENT', 'CREDIT_REVERSAL', 'WRITE_OFF') THEN -"amountPaise"
+        ELSE 0
+      END
+    ), 0) AS balance
+    FROM credit_transactions
+    WHERE "vendorId" = ${vendorId} AND "customerId" = ${customerId}
+  `;
+  return Number(rows[0]?.balance ?? 0);
 }
 
 export async function collectRepaymentAtomic(
@@ -176,13 +165,22 @@ export async function collectRepaymentAtomic(
     }
 
     const newBalance = outstanding - params.amountPaise;
+    const preview = `Paid ₹${(params.amountPaise / 100).toFixed(0)} (${params.method})`;
     await tx.customerCreditAccount.upsert({
       where: { customerId: params.customerId },
-      update: { cachedBalancePaise: newBalance },
+      update: {
+        cachedBalancePaise: newBalance,
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "PAYMENT",
+      },
       create: {
         vendorId: params.vendorId,
         customerId: params.customerId,
         cachedBalancePaise: newBalance,
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "PAYMENT",
       },
     });
 
@@ -274,11 +272,49 @@ export async function reviewCreditApprovalAtomic(
     });
 
     if (params.decision === "REJECTED") {
-      await tx.sale.update({
-        where: { id: approval.saleId },
-        data: { status: "REJECTED" },
-      });
+      if (approval.saleId) {
+        await tx.sale.update({
+          where: { id: approval.saleId },
+          data: { status: "REJECTED" },
+        });
+      }
       return { status: "REJECTED", saleId: approval.saleId };
+    }
+
+    if (!approval.saleId || !approval.sale) {
+      // Direct Udhari chat approval (no Sale record)
+      await tx.$executeRaw`SELECT id FROM customer_credit_accounts WHERE "customerId" = ${approval.customerId} AND "vendorId" = ${params.vendorId} FOR UPDATE`;
+      await tx.creditTransaction.create({
+        data: {
+          vendorId: params.vendorId,
+          customerId: approval.customerId,
+          type: "CREDIT_ISSUANCE",
+          amountPaise: approval.amountPaise,
+          remainingPaise: approval.amountPaise,
+          performedById: params.reviewerUserId,
+          notes: approval.notes || "Approved Udhari entry",
+        },
+      });
+      const newBalance = await computeLedgerBalancePaise(tx, params.vendorId, approval.customerId);
+      const preview = `₹${(approval.amountPaise / 100).toFixed(0)}${approval.notes ? ` • ${approval.notes}` : ""}`;
+      await tx.customerCreditAccount.upsert({
+        where: { customerId: approval.customerId },
+        update: {
+          cachedBalancePaise: newBalance,
+          lastActivityAt: new Date(),
+          lastPreviewText: preview,
+          lastPreviewType: "UDHARI",
+        },
+        create: {
+          vendorId: params.vendorId,
+          customerId: approval.customerId,
+          cachedBalancePaise: newBalance,
+          lastActivityAt: new Date(),
+          lastPreviewText: preview,
+          lastPreviewType: "UDHARI",
+        },
+      });
+      return { status: "APPROVED", saleId: null };
     }
 
     await tx.sale.update({
@@ -312,4 +348,221 @@ export async function reviewCreditApprovalAtomic(
 
     return { status: "APPROVED", saleId: approval.saleId };
   });
+}
+
+export async function recordDirectUdhariAtomic(
+  db: PrismaClient,
+  params: {
+    vendorId: string;
+    customerId: string;
+    employeeId: string | null;
+    actorUserId: string;
+    actorRole: string;
+    amountPaise: number;
+    idempotencyKey: string;
+    notes?: string;
+    dueDate?: Date | null;
+  }
+) {
+  if (!Number.isInteger(params.amountPaise) || params.amountPaise <= 0) {
+    throw new ServiceError("Udhari amount must be a positive integer (paise)", 400);
+  }
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.creditTransaction.findUnique({
+      where: {
+        vendorId_idempotencyKey: {
+          vendorId: params.vendorId,
+          idempotencyKey: params.idempotencyKey,
+        },
+      },
+    });
+    if (existing) {
+      const bal = await computeLedgerBalancePaise(tx, params.vendorId, params.customerId);
+      return { transaction: existing, deduplicated: true, pendingApproval: false, balancePaise: bal };
+    }
+
+    const vendor = await tx.vendor.findUnique({ where: { id: params.vendorId } });
+    if (!vendor || vendor.status === "SUSPENDED") {
+      throw new ServiceError("Vendor is not active", 403);
+    }
+
+    let requiresApproval = false;
+    let approvalReason = "";
+
+    if (params.actorRole !== "VENDOR_ADMIN") {
+      if (!params.employeeId) {
+        throw new ServiceError("Employee profile required", 403);
+      }
+      const perm = await tx.creditPermission.findUnique({
+        where: { employeeId: params.employeeId },
+      });
+      if (!perm || !perm.canRecordUdhari) {
+        throw new ServiceError("You do not have permission to record Udhari", 403);
+      }
+      if (
+        perm.employeeCreditLimitType !== "NONE_NA" &&
+        perm.employeeCreditLimitPaise !== null &&
+        params.amountPaise > perm.employeeCreditLimitPaise
+      ) {
+        requiresApproval = true;
+        approvalReason = `Exceeds employee credit limit (${perm.employeeCreditLimitPaise} paise)`;
+      }
+    }
+
+    await tx.$executeRaw`SELECT id FROM customer_credit_accounts WHERE "customerId" = ${params.customerId} AND "vendorId" = ${params.vendorId} FOR UPDATE`;
+
+    const customer = await tx.customer.findFirst({
+      where: { id: params.customerId, vendorId: params.vendorId },
+      include: { creditAccount: true },
+    });
+    if (!customer || customer.status !== "ACTIVE") {
+      throw new ServiceError("Customer account is not active for credit", 400);
+    }
+
+    const currentBalance = await computeLedgerBalancePaise(tx, params.vendorId, params.customerId);
+    const projectedBalance = currentBalance + params.amountPaise;
+
+    if (params.actorRole !== "VENDOR_ADMIN") {
+      if (projectedBalance > customer.creditLimitPaise) {
+        requiresApproval = true;
+        approvalReason = `Projected balance (${projectedBalance}) exceeds customer limit (${customer.creditLimitPaise})`;
+      }
+      if (vendor.udhariApprovalMode === "EVERY_CREDIT_SALE") {
+        requiresApproval = true;
+        approvalReason = "Vendor policy requires approval for every credit entry";
+      } else if (
+        vendor.udhariApprovalMode === "ABOVE_THRESHOLD" &&
+        params.amountPaise > vendor.udhariApprovalThreshold
+      ) {
+        requiresApproval = true;
+        approvalReason = `Udhari amount exceeds threshold (${vendor.udhariApprovalThreshold} paise)`;
+      }
+    }
+
+    if (requiresApproval) {
+      const approval = await tx.creditApproval.create({
+        data: {
+          vendorId: params.vendorId,
+          saleId: null,
+          customerId: params.customerId,
+          requestedById: params.actorUserId,
+          amountPaise: params.amountPaise,
+          reason: approvalReason,
+          notes: params.notes?.trim() || null,
+          status: "PENDING",
+        },
+      });
+      await createNotification(tx, {
+        vendorId: params.vendorId,
+        type: "APPROVAL_REQUEST",
+        title: `Udhari Approval Required: ${customer.name}`,
+        message: `Employee requested ₹${(params.amountPaise / 100).toFixed(2)} Udhari: ${approvalReason}`,
+      });
+      return {
+        transaction: null,
+        approval,
+        deduplicated: false,
+        pendingApproval: true,
+        balancePaise: currentBalance,
+      };
+    }
+
+    const noteText = params.notes?.trim() || null;
+    const transaction = await tx.creditTransaction.create({
+      data: {
+        vendorId: params.vendorId,
+        customerId: params.customerId,
+        type: "CREDIT_ISSUANCE",
+        amountPaise: params.amountPaise,
+        remainingPaise: params.amountPaise,
+        dueDate: params.dueDate ?? null,
+        performedById: params.actorUserId,
+        idempotencyKey: params.idempotencyKey,
+        notes: noteText,
+      },
+    });
+
+    const newBalance = currentBalance + params.amountPaise;
+    const preview = `₹${(params.amountPaise / 100).toFixed(0)}${noteText ? ` • ${noteText}` : ""}`;
+    await tx.customerCreditAccount.upsert({
+      where: { customerId: params.customerId },
+      update: {
+        cachedBalancePaise: newBalance,
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "UDHARI",
+      },
+      create: {
+        vendorId: params.vendorId,
+        customerId: params.customerId,
+        cachedBalancePaise: newBalance,
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "UDHARI",
+      },
+    });
+
+    await createNotification(tx, {
+      vendorId: params.vendorId,
+      type: "NEW_UDHARI",
+      title: `Udhari: ${customer.name}`,
+      message: `₹${(params.amountPaise / 100).toFixed(2)}${noteText ? ` (${noteText})` : ""}`,
+    });
+
+    return {
+      transaction,
+      deduplicated: false,
+      pendingApproval: false,
+      balancePaise: newBalance,
+    };
+  });
+}
+
+export function formatWhatsAppChatTxt(params: {
+  vendorName: string;
+  customerName: string;
+  customerPhone: string;
+  outstandingPaise: number;
+  transactions: Array<{
+    type: string;
+    amountPaise: number;
+    notes: string | null;
+    createdAt: Date;
+  }>;
+}): string {
+  const lines: string[] = [
+    `Vendor: ${params.vendorName}`,
+    `Customer: ${params.customerName}`,
+    `Phone: ${params.customerPhone}`,
+    "",
+  ];
+
+  for (const t of params.transactions) {
+    const d = new Date(t.createdAt);
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const timeStr = d.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).toUpperCase();
+    const label =
+      t.type === "CREDIT_ISSUANCE"
+        ? "UDHARI"
+        : t.type === "REPAYMENT"
+        ? "PAYMENT"
+        : t.type;
+    const amt = `₹${(t.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    const note = t.notes || (label === "PAYMENT" ? "Payment received" : "Udhari");
+    lines.push(`${dd}-${mm}-${yyyy} ${timeStr} | ${label} | ${amt} | ${note}`);
+  }
+
+  const outAmt = `₹${(params.outstandingPaise / 100).toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+  lines.push("");
+  lines.push(`Outstanding Balance: ${outAmt}`);
+  return lines.join("\n");
 }

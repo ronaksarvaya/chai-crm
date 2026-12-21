@@ -40,3 +40,21 @@ export function convertUnit(qty: number, fromUnit: string, toUnit: string): numb
 export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(" ");
 }
+
+/**
+ * Normalize Indian phone numbers to a canonical 10-digit string when possible
+ * (strips +91, leading 0, spaces, parentheses, and hyphens).
+ */
+export function normalizeIndianPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits.slice(2);
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return digits.slice(1);
+  }
+  if (digits.length > 10 && digits.startsWith("91")) {
+    return digits.slice(-10);
+  }
+  return digits || raw.trim();
+}

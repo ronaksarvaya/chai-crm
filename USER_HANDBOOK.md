@@ -22,10 +22,15 @@
 - Only **Confirmed** receipts increase available stock.
 - View expected stock calculated from the append-only `stock_movements` ledger, and enter physical counts in **Inventory Ledger** to log discrepancies with a reason.
 
-## 5. Udhari (Customer Credit) & Repayments (`/app/udhari`)
-- New employees start with all Udhari permissions **OFF**. Vendor Admins configure permissions and per-employee credit caps (`₹50`, `₹100`, `₹200`, `₹500`, `₹1,000`, `Custom`, or `N/A`) in **Employees** (`/app/employees`).
-- Sales exceeding employee or customer limits (or matching vendor policy) enter **Pending Udhari Approvals** without consuming stock until approved.
-- When collecting repayments (`Cash`, `UPI`, `Other`), choose **OTP Verify**, **Customer QR**, or **Vendor PIN** to record independent customer acknowledgement.
+## 5. Udhari (WhatsApp-Style Chat & Classic Khata) (`/app/udhari`)
+- **Super Admin Interface Selector**: Super Admins can switch any vendor (and its employees) between **WhatsApp Chat** and **Classic Ledger** in `/admin/vendors`.
+- **WhatsApp-Style Chat (`/app/udhari` & `/app/udhari/[customerId]`)**:
+  - Customers appear as conversations sorted by recent activity with due badges.
+  - Tap **Add / Import Contacts** to import selected contacts via Android **Phone Contacts** picker, upload a `.vcf` file, or add manually (duplicates prevented by normalized phone number).
+  - Inside a customer chat, enter `₹` amount + optional note (e.g. `"2 chai"`), then tap **Give Udhari** or **Got Payment** (`Cash`/`UPI`).
+  - Tap **Auto-Save .txt Folder** (Chrome/Android) or **Download `.txt`** in any chat to save a readable WhatsApp-style transcript (`/Udhari/<Vendor_Name>/Customers/<Name>_<Phone>.txt`).
+  - Open the **Monthly Khata** tab for automatic Opening Balance, Udhari, Payments, and Closing Balance totals per month.
+- **Permissions & Approvals**: New employees start with all Udhari permissions **OFF**. Vendor Admins configure permissions and per-employee credit caps (`₹50`, `₹100`, `₹200`, `₹500`, `₹1,000`, `Custom`, or `N/A`) in **Employees** (`/app/employees`).
 
 ## 6. Customer Self-Service & Disputes (`/c/[token]`)
 - Share the customer's unique self-service link from **Udhari / Khata**.
@@ -42,7 +47,7 @@
 
 ## 9. Super Admin Portal (`/admin`)
 - **Platform Analytics** (`/admin`): Read-only global sales trends, vendor performance, Udhari, and exception counts.
-- **Vendors** (`/admin/vendors`): Add new vendor shops, or approve/suspend existing vendor accounts (audited).
+- **Vendors** (`/admin/vendors`): Add new vendor shops, switch each vendor's Udhari interface (**WhatsApp UI** vs **Classic UI**), or approve/suspend existing vendor accounts (audited).
 - **Data Explorer** (`/admin/explorer`): Server-side paginated, searchable spreadsheet views across all 15 platform tables with CSV & XLSX export.
 - **Audit Logs** (`/admin/audit-logs`): Immutable trail of sensitive actions and Super Admin views.
 

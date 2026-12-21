@@ -30,8 +30,13 @@ All API endpoints are served under `/api/*` with JSON request/response bodies, Z
 - `POST /api/inventory/adjustments` — Record physical stock count reconciliation or spoilage/wastage.
 
 ## Udhari / Khata & Repayments
-- `GET/POST /api/customers` — Search or create customers.
+- `GET/POST /api/customers` — Search or create customers (phone numbers normalized).
+- `POST /api/customers/import` — Bulk import contacts from Android Contact Picker or `.vcf` with deduplication.
 - `GET/PATCH /api/customers/[id]` — Customer profile, Khata ledger, and balance reconciliation.
+- `GET /api/udhari/chats` — WhatsApp-style customer conversation list sorted by recent activity + interface mode.
+- `GET/POST /api/udhari/chat/[customerId]` — Chronological customer chat thread, daily/monthly summaries, and direct `UDHARI` / `PAYMENT` recording.
+- `GET /api/udhari/chat/[customerId]/export` — Download WhatsApp-style `.txt` conversation backup.
+- `GET /api/udhari/monthly` — SQL-aggregated monthly Khata statement (`?month=YYYY-MM`) with Opening/Udhari/Payments/Closing balances.
 - `GET/POST /api/udhari/approvals` — List or approve/reject pending credit sales.
 - `POST /api/repayments` — Collect repayment (Cash/UPI/Other) with FIFO/manual allocation and optional verification initiation.
 - `POST /api/verifications/initiate` — Generate OTP, dynamic QR token, or vendor PIN verification challenge.

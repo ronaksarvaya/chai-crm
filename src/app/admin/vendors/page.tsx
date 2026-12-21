@@ -9,6 +9,7 @@ interface VendorRow {
   ownerName: string;
   phone: string;
   status: string;
+  udhariInterfaceMode: "CLASSIC" | "WHATSAPP_CHAT";
   createdAt: string;
   _count: { employees: number; products: number; sales: number; customers: number };
 }
@@ -22,6 +23,7 @@ export default function AdminVendorsPage() {
     email: "",
     address: "",
     password: "",
+    udhariInterfaceMode: "WHATSAPP_CHAT" as "CLASSIC" | "WHATSAPP_CHAT",
   });
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +60,7 @@ export default function AdminVendorsPage() {
         email: "",
         address: "",
         password: "",
+        udhariInterfaceMode: "WHATSAPP_CHAT",
       });
       setMsg({ type: "ok", text: `Vendor "${json.vendor.businessName}" created and activated.` });
       await load();
@@ -74,6 +77,22 @@ export default function AdminVendorsPage() {
         vendorId,
         status,
         reason: `Status updated to ${status} by Super Admin`,
+      }),
+    });
+    await load();
+  };
+
+  const setInterfaceMode = async (
+    vendorId: string,
+    udhariInterfaceMode: "CLASSIC" | "WHATSAPP_CHAT"
+  ) => {
+    await fetch("/api/admin/vendors", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        vendorId,
+        udhariInterfaceMode,
+        reason: `Udhari interface switched to ${udhariInterfaceMode} by Super Admin`,
       }),
     });
     await load();
@@ -159,7 +178,29 @@ export default function AdminVendorsPage() {
             className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           />
         </div>
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="font-medium text-[#6B5B5F]">Udhari Interface:</span>
+            {(
+              [
+                ["WHATSAPP_CHAT", "WhatsApp Chat"],
+                ["CLASSIC", "Classic Ledger"],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setForm({ ...form, udhariInterfaceMode: mode })}
+                className={`px-3 py-1.5 rounded-lg font-semibold border ${
+                  form.udhariInterfaceMode === mode
+                    ? "bg-[#4B101D] text-white border-[#4B101D]"
+                    : "bg-white text-[#211A1C] border-[#E6DFE1]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <button
             type="submit"
             disabled={submitting}
@@ -183,7 +224,31 @@ export default function AdminVendorsPage() {
                 {v._count.sales} sales • {v._count.customers} customers
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-[#E6DFE1] bg-[#F8F5F5] p-0.5 text-[11px]"
+                title="Select Udhari interface for this vendor and its employees"
+              >
+                {(
+                  [
+                    ["WHATSAPP_CHAT", "WhatsApp UI"],
+                    ["CLASSIC", "Classic UI"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setInterfaceMode(v.id, mode)}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
+                      v.udhariInterfaceMode === mode
+                        ? "bg-[#4B101D] text-white"
+                        : "text-[#6B5B5F] hover:text-[#211A1C]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                   v.status === "ACTIVE"

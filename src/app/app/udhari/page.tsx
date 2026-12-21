@@ -6,6 +6,7 @@ import { BookOpen, CheckCircle2, QrCode, ShieldCheck, UserPlus } from "lucide-re
 import QRCode from "qrcode";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
 import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
+import { WhatsAppUdhariView } from "@/components/udhari/WhatsAppUdhariView";
 
 interface Customer {
   id: string;
@@ -37,6 +38,29 @@ interface Dispute {
 }
 
 export default function UdhariPage() {
+  const [interfaceMode, setInterfaceMode] = useState<"CLASSIC" | "WHATSAPP_CHAT" | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        setInterfaceMode(json?.vendor?.udhariInterfaceMode ?? "WHATSAPP_CHAT");
+      })
+      .catch(() => setInterfaceMode("WHATSAPP_CHAT"));
+  }, []);
+
+  if (!interfaceMode) {
+    return <div className="p-6 text-sm text-[#6B5B5F]">Loading Udhari...</div>;
+  }
+
+  if (interfaceMode === "WHATSAPP_CHAT") {
+    return <WhatsAppUdhariView />;
+  }
+
+  return <ClassicUdhariView />;
+}
+
+function ClassicUdhariView() {
   const { t, locale } = useTranslation();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [approvals, setApprovals] = useState<Approval[]>([]);

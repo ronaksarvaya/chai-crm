@@ -6,10 +6,16 @@ import { execSync } from "child_process";
 import crypto from "crypto";
 import { createSaleAtomic, reverseSaleAtomic } from "../src/lib/services/sales.service";
 import { getExpectedStockMap, reconcilePhysicalStock, recordStockMovement } from "../src/lib/services/inventory.service";
-import { collectRepaymentAtomic, computeLedgerBalancePaise, reviewCreditApprovalAtomic } from "../src/lib/services/udhari.service";
+import {
+  collectRepaymentAtomic,
+  computeLedgerBalancePaise,
+  formatWhatsAppChatTxt,
+  recordDirectUdhariAtomic,
+  reviewCreditApprovalAtomic,
+} from "../src/lib/services/udhari.service";
 import { confirmPaymentVerification, initiatePaymentVerification } from "../src/lib/services/verification.service";
 import { confirmCashHandoverAtomic, initiateCashHandoverAtomic, recordCashClosingAtomic } from "../src/lib/services/cash.service";
-import { convertUnit } from "../src/lib/format";
+import { convertUnit, normalizeIndianPhone } from "../src/lib/format";
 
 let pgServer: PGLiteSocketServer;
 let pgDb: PGlite;
@@ -473,5 +479,73 @@ describe("Chai CRM End-to-End Business Logic & PostgreSQL Tests", () => {
         isOfflineSync: true,
       })
     ).rejects.toThrow(/offline udhari is disabled/i);
+  });
+
+  it("records direct WhatsApp-style Udhari chat entries, deduplicates idempotency, normalizes phones, and formats .txt backup", async () => {
+    expect(normalizeIndianPhone("+91 98765-43210")).toBe("9876543210");
+    expect(normalizeIndianPhone("09876543210")).toBe("9876543210");
+
+    const balBefore = await computeLedgerBalancePaise(prisma, vendorAId, customerAId);
+    const direct = await recordDirectUdhariAtomic(prisma, {
+      vendorId: vendorAId,
+      customerId: customerAId,
+      employeeId: empAId,
+      actorUserId: empAUserId,
+      actorRole: "EMPLOYEE",
+      amountPaise: 3000, // ₹30
+      idempotencyKey: "chat-udhari-1",
+      notes: "2 Chai",
+    });
+    expect(direct.deduplicated).toBe(false);
+    expect(direct.balancePaise).toBe(balBefore + 3000);
+
+    // Duplicate tap in chat must not double-debit
+    const dup = await recordDirectUdhariAtomic(prisma, {
+      vendorId: vendorAId,
+      customerId: customerAId,
+      employeeId: empAId,
+      actorUserId: empAUserId,
+      actorRole: "EMPLOYEE",
+      amountPaise: 3000,
+      idempotencyKey: "chat-udhari-1",
+      notes: "2 Chai",
+    });
+    expect(dup.deduplicated).toBe(true);
+    expect(await computeLedgerBalancePaise(prisma, vendorAId, customerAId)).toBe(balBefore + 3000);
+
+    // Restricted employee cannot record direct Udhari
+    await expect(
+      recordDirectUdhariAtomic(prisma, {
+        vendorId: vendorAId,
+        customerId: customerAId,
+        employeeId: empRestrictedId,
+        actorUserId: empRestrictedUserId,
+        actorRole: "EMPLOYEE",
+        amountPaise: 1000,
+        idempotencyKey: "chat-udhari-restricted",
+      })
+    ).rejects.toThrow(/permission/i);
+
+    const txs = await prisma.creditTransaction.findMany({
+      where: { vendorId: vendorAId, customerId: customerAId },
+      orderBy: { createdAt: "asc" },
+    });
+    const txt = formatWhatsAppChatTxt({
+      vendorName: "Vendor A Chai",
+      customerName: "Cust A",
+      customerPhone: "9111111111",
+      outstandingPaise: balBefore + 3000,
+      transactions: txs,
+    });
+    expect(txt).toContain("Customer: Cust A");
+    expect(txt).toContain("UDHARI | ₹30 | 2 Chai");
+    expect(txt).toContain("Outstanding Balance:");
+
+    // Super Admin can toggle udhariInterfaceMode between WHATSAPP_CHAT and CLASSIC
+    const updatedVendor = await prisma.vendor.update({
+      where: { id: vendorAId },
+      data: { udhariInterfaceMode: "CLASSIC" },
+    });
+    expect(updatedVendor.udhariInterfaceMode).toBe("CLASSIC");
   });
 });

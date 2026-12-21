@@ -317,13 +317,22 @@ export async function completeSaleSideEffects(
       },
     });
 
+    const preview = `₹${(params.udhariPaise / 100).toFixed(0)} • POS Sale`;
     await tx.customerCreditAccount.upsert({
       where: { customerId: params.customerId },
-      update: { cachedBalancePaise: { increment: params.udhariPaise } },
+      update: {
+        cachedBalancePaise: { increment: params.udhariPaise },
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "UDHARI",
+      },
       create: {
         vendorId: params.vendorId,
         customerId: params.customerId,
         cachedBalancePaise: params.udhariPaise,
+        lastActivityAt: new Date(),
+        lastPreviewText: preview,
+        lastPreviewType: "UDHARI",
       },
     });
 

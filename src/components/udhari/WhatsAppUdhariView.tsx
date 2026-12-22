@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
+import { useTranslation } from "@/lib/i18n";
 import {
   isLocalFolderSupported,
   parseVcfContacts,
@@ -67,10 +68,10 @@ function getInitials(name: string): string {
 }
 
 export function WhatsAppUdhariView() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<"CHATS" | "MONTHLY" | "APPROVALS" | "DISPUTES">("CHATS");
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [search, setSearch] = useState("");
-  const [canCreateCustomers, setCanCreateCustomers] = useState(false);
 
   // Add / Import Contacts Modal
   const [showImportModal, setShowImportModal] = useState(false);
@@ -104,7 +105,6 @@ export function WhatsAppUdhariView() {
     if (res.ok) {
       const json = await res.json();
       setChats(json.chats ?? []);
-      setCanCreateCustomers(Boolean(json.permissions?.canCreateCustomers));
     }
   }, [search]);
 
@@ -125,7 +125,6 @@ export function WhatsAppUdhariView() {
       .then((json) => {
         if (active && json) {
           setChats(json.chats ?? []);
-          setCanCreateCustomers(Boolean(json.permissions?.canCreateCustomers));
         }
       });
     return () => {
@@ -247,11 +246,13 @@ export function WhatsAppUdhariView() {
       setPendingContacts([]);
       setShowImportModal(false);
       setStatusMsg(
-        `Imported ${json.importedCount} customer(s). Skipped ${json.skippedDuplicates} duplicate(s).`
+        json.skippedDuplicates > 0
+          ? `Imported ${json.importedCount} customer(s). Rejected ${json.skippedDuplicates} duplicate(s) already in system.`
+          : `Imported ${json.importedCount} customer(s).`
       );
       await loadChats();
     } else {
-      setStatusMsg(json.error || "Import failed");
+      setStatusMsg(json.error || t("Import failed"));
     }
   };
 
@@ -317,15 +318,13 @@ export function WhatsAppUdhariView() {
               {folderConnected ? "Folder Sync On" : "Auto-Save .txt Folder"}
             </button>
           )}
-          {canCreateCustomers && (
-            <button
-              type="button"
-              onClick={() => setShowImportModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4B101D] text-white text-xs font-semibold hover:bg-[#3B0C16]"
-            >
-              <UserPlus className="w-3.5 h-3.5" /> Add / Import Contacts
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowImportModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#4B101D] text-white text-xs font-semibold hover:bg-[#3B0C16]"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> {t("Add / Import Contacts")}
+          </button>
         </div>
       </div>
 

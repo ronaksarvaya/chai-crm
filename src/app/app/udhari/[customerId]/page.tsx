@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { formatPaise, rupeesToPaise } from "@/lib/format";
 import { syncCustomerTxtToLocalFolder } from "@/lib/offline/udhari-backup";
+import { useTranslation } from "@/lib/i18n";
 
 interface ChatMessage {
   id: string;
@@ -60,6 +61,7 @@ function formatDateHeading(iso: string): string {
 }
 
 export default function CustomerChatThreadPage() {
+  const { t } = useTranslation();
   const params = useParams<{ customerId: string }>();
   const [data, setData] = useState<ChatThreadData | null>(null);
   const [amount, setAmount] = useState("");
@@ -215,18 +217,18 @@ export default function CustomerChatThreadPage() {
             No transactions yet. Enter an amount below and tap <strong>Give Udhari</strong>.
           </div>
         ) : (
-          data.transactions.map((t) => {
-            const dateLabel = formatDateHeading(t.createdAt);
+          data.transactions.map((tx) => {
+            const dateLabel = formatDateHeading(tx.createdAt);
             const showDivider = dateLabel !== lastDateLabel;
             lastDateLabel = dateLabel;
-            const isPayment = t.type === "REPAYMENT" || t.type === "CREDIT_REVERSAL";
+            const isPayment = tx.type === "REPAYMENT" || tx.type === "CREDIT_REVERSAL";
 
             return (
-              <React.Fragment key={t.id}>
+              <React.Fragment key={tx.id}>
                 {showDivider && (
                   <div className="flex justify-center my-2">
                     <span className="px-3 py-0.5 rounded-full bg-white border border-[#E6DFE1] text-[11px] font-medium text-[#6B5B5F]">
-                      {dateLabel}
+                      {t(dateLabel)}
                     </span>
                   </div>
                 )}
@@ -246,19 +248,19 @@ export default function CustomerChatThreadPage() {
                         }`}
                       >
                         {isPayment ? "✓ Paid " : ""}
-                        {formatPaise(t.amountPaise)}
+                        {formatPaise(tx.amountPaise)}
                       </span>
                       <span className="text-[10px] text-[#6B5B5F]">
-                        {new Date(t.createdAt).toLocaleTimeString("en-IN", {
+                        {new Date(tx.createdAt).toLocaleTimeString("en-IN", {
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
                       </span>
                     </div>
-                    {t.notes && <div className="text-xs text-[#211A1C] mt-0.5">{t.notes}</div>}
-                    {t.receiptNumber && (
+                    {tx.notes && <div className="text-xs text-[#211A1C] mt-0.5">{tx.notes}</div>}
+                    {tx.receiptNumber && (
                       <div className="text-[10px] text-green-700 mt-1 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> {t.paymentMethod} • {t.receiptNumber}
+                        <CheckCircle2 className="w-3 h-3" /> {tx.paymentMethod} • {tx.receiptNumber}
                       </div>
                     )}
                   </div>

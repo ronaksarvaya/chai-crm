@@ -38,13 +38,13 @@ export async function POST(req: NextRequest) {
     const existingPhones = new Set(existing.map((c) => normalizeIndianPhone(c.phone)));
 
     let importedCount = 0;
-    let skippedDuplicates = 0;
+    const rejectedDuplicates: Array<{ name: string; phone: string }> = [];
 
     await prisma.$transaction(async (tx) => {
       for (const item of input.contacts) {
         const normalizedPhone = normalizeIndianPhone(item.phone);
         if (normalizedPhone.length < 7 || existingPhones.has(normalizedPhone)) {
-          skippedDuplicates += 1;
+          rejectedDuplicates.push({ name: item.name.trim(), phone: normalizedPhone || item.phone });
           continue;
         }
         existingPhones.add(normalizedPhone);
@@ -74,7 +74,26 @@ export async function POST(req: NextRequest) {
       }
     });
 
-    return NextResponse.json({ importedCount, skippedDuplicates }, { status: 201 });
+    if (importedCount === 0 && rejectedDuplicates.length > 0) {
+      return NextResponse.json(
+        {
+          error: `Rejected ${rejectedDuplicates.length} duplicate contact(s): phone number already exists in the system.`,
+          importedCount: 0,
+          skippedDuplicates: rejectedDuplicates.length,
+          rejectedDuplicates,
+        },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        importedCount,
+        skippedDuplicates: rejectedDuplicates.length,
+        rejectedDuplicates,
+      },
+      { status: 201 }
+    );
   } catch (err) {
     return handleApiError(err);
   }

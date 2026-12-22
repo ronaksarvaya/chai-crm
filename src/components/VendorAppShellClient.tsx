@@ -58,6 +58,7 @@ export function VendorAppShellClient({
     <AppShell
       title={businessName}
       languageConfig={{ userId, role: membershipRole }}
+      mobileNavMode="HOME_AND_UDHARI"
       subtitle="CHAI CRM"
       userName={userName}
       roleLabel={membershipRole === "VENDOR_ADMIN" ? "Vendor Admin" : "Employee"}

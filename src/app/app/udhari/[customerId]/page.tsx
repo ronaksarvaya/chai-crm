@@ -156,7 +156,7 @@ export default function CustomerChatThreadPage() {
   let lastDateLabel = "";
 
   return (
-    <div className="flex flex-col h-[calc(100vh-7.5rem)] max-w-2xl mx-auto border border-[#E6DFE1] rounded-2xl overflow-hidden bg-[#F8F5F5]">
+    <div className="flex flex-col h-[calc(100vh-11.5rem)] lg:h-[calc(100vh-7.5rem)] max-w-2xl mx-auto border border-[#E6DFE1] rounded-2xl overflow-hidden bg-[#F8F5F5]">
       {/* WhatsApp-style Chat Header */}
       <div className="bg-[#4B101D] text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">

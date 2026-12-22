@@ -6,8 +6,10 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Coffee,
   HelpCircle,
+  Home,
   LogOut,
   Menu,
+  MessageSquare,
   X,
   Bell,
   type LucideIcon,
@@ -35,6 +37,7 @@ function AppShellContent({
   navItems,
   guidedTour,
   languageConfig,
+  mobileNavMode = "DEFAULT",
   children,
 }: {
   title: string;
@@ -45,6 +48,7 @@ function AppShellContent({
   navItems: NavItem[];
   guidedTour?: GuidedTourConfig;
   languageConfig?: { userId: string; role: "VENDOR_ADMIN" | "EMPLOYEE" };
+  mobileNavMode?: "DEFAULT" | "HOME_AND_UDHARI";
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -197,8 +201,60 @@ function AppShellContent({
         )}
 
         {/* Main Content */}
-        <main inert={tourOpen || undefined} aria-hidden={tourOpen || undefined} className="flex-1 min-w-0 p-4 sm:p-6 bg-white">{children}</main>
+        <main
+          inert={tourOpen || undefined}
+          aria-hidden={tourOpen || undefined}
+          className={`flex-1 min-w-0 p-4 sm:p-6 bg-white ${
+            mobileNavMode === "HOME_AND_UDHARI" ? "pb-20 lg:pb-6" : ""
+          }`}
+        >
+          {children}
+        </main>
       </div>
+
+      {/* Mobile Bottom Navigation (Vendor & Employee only) */}
+      {mobileNavMode === "HOME_AND_UDHARI" && (
+        <nav
+          inert={tourOpen || undefined}
+          aria-hidden={tourOpen || undefined}
+          aria-label="Mobile navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E6DFE1] h-16 px-4 grid grid-cols-3 items-center shadow-[0_-2px_10px_rgba(0,0,0,0.04)]"
+        >
+          <Link
+            href="/app"
+            onClick={() => setMobileOpen(false)}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-xs font-semibold ${
+              pathname === "/app" ? "text-[#4B101D]" : "text-[#6B5B5F]"
+            }`}
+          >
+            <Home className="w-5 h-5" />
+            <span>{t("Home")}</span>
+          </Link>
+
+          <Link
+            href="/app/udhari"
+            onClick={() => setMobileOpen(false)}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-xs font-semibold ${
+              pathname.startsWith("/app/udhari") ? "text-[#4B101D]" : "text-[#6B5B5F]"
+            }`}
+          >
+            <MessageSquare className="w-5 h-5" />
+            <span>{t("Udhari Chat")}</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((open) => !open)}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-xs font-semibold ${
+              mobileOpen ? "text-[#4B101D]" : "text-[#6B5B5F]"
+            }`}
+            aria-label={t("Toggle navigation")}
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span>{t("Menu")}</span>
+          </button>
+        </nav>
+      )}
       {guidedTour && <GuidedTour open={tourOpen} config={guidedTour} onClose={closeTour} />}
     </div>
   );

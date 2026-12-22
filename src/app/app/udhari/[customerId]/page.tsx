@@ -78,8 +78,16 @@ export default function CustomerChatThreadPage() {
   }, [params.customerId]);
 
   useEffect(() => {
-    loadThread();
-  }, [loadThread]);
+    let active = true;
+    fetch(`/api/udhari/chat/${params.customerId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setData(json);
+      });
+    return () => {
+      active = false;
+    };
+  }, [params.customerId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

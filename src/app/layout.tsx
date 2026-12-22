@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +18,10 @@ export const metadata: Metadata = {
   description:
     "Multi-tenant, mobile-first PWA for chai vendors and retail shops: one-tap sales, recipes, Udhari Khata, customer verification, and cash custody.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -28,7 +33,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-white text-[#211A1C]">{children}</body>
+      <body className="min-h-full flex flex-col bg-white text-[#211A1C]">
+        <Script id="pwa-install-capture" strategy="beforeInteractive">
+          {`window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__chaicrmInstallPrompt=e;window.dispatchEvent(new Event('chaicrm-install-ready'));});if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}`}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

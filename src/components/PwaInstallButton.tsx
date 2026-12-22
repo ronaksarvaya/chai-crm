@@ -9,19 +9,24 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+declare global {
+  interface Window {
+    __chaicrmInstallPrompt?: BeforeInstallPromptEvent | null;
+  }
+}
+
 export function PwaInstallButton({ variant = "header" }: { variant?: "header" | "light" }) {
   const { t } = useTranslation();
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() =>
+    typeof window !== "undefined" ? window.__chaicrmInstallPrompt ?? null : null
+  );
+  const [isInstalled, setIsInstalled] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches
+  );
   const [hint, setHint] = useState("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      const timer = window.setTimeout(() => setIsInstalled(true), 0);
-      return () => window.clearTimeout(timer);
-    }
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
@@ -29,19 +34,30 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      const evt = e as BeforeInstallPromptEvent;
+      window.__chaicrmInstallPrompt = evt;
+      setDeferredPrompt(evt);
+    };
+
+    const onInstallReady = () => {
+      if (window.__chaicrmInstallPrompt) {
+        setDeferredPrompt(window.__chaicrmInstallPrompt);
+      }
     };
 
     const onAppInstalled = () => {
       setIsInstalled(true);
+      window.__chaicrmInstallPrompt = null;
       setDeferredPrompt(null);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("chaicrm-install-ready", onInstallReady);
     window.addEventListener("appinstalled", onAppInstalled);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("chaicrm-install-ready", onInstallReady);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
@@ -49,17 +65,31 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
   if (isInstalled) return null;
 
   const handleInstall = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt || window.__chaicrmInstallPrompt;
+    if (promptEvent) {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
       if (choice.outcome === "accepted") {
         setIsInstalled(true);
       }
+      window.__chaicrmInstallPrompt = null;
       setDeferredPrompt(null);
+      return;
+    }
+
+    const isInsecureLan =
+      window.location.protocol === "http:" &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1";
+
+    if (isInsecureLan) {
+      setHint(
+        "PWA install on mobile requires HTTPS (open your Vercel or HTTPS tunnel URL to install with 1 tap)."
+      );
     } else {
       setHint(t("Open browser menu (⋮ or Share) and tap 'Install app' / 'Add to Home Screen'."));
-      setTimeout(() => setHint(""), 5000);
     }
+    setTimeout(() => setHint(""), 6000);
   };
 
   return (
@@ -78,7 +108,7 @@ export function PwaInstallButton({ variant = "header" }: { variant?: "header" | 
         <span>{t("Install App")}</span>
       </button>
       {hint && (
-        <div className="absolute right-0 top-full mt-2 w-64 p-2.5 rounded-lg bg-[#211A1C] text-white text-[11px] shadow-lg z-50">
+        <div className="absolute right-0 top-full mt-2 w-72 p-2.5 rounded-lg bg-[#211A1C] text-white text-[11px] shadow-lg z-50">
           {hint}
         </div>
       )}

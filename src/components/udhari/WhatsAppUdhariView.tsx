@@ -108,15 +108,6 @@ export function WhatsAppUdhariView() {
     }
   }, [search]);
 
-  const loadMonthly = useCallback(async () => {
-    const res = await fetch(`/api/udhari/monthly?month=${encodeURIComponent(month)}`);
-    if (res.ok) {
-      const json = await res.json();
-      setMonthlyRows(json.rows ?? []);
-      setMonthlyTotals(json.totals ?? { openingPaise: 0, udhariPaise: 0, paymentsPaise: 0, closingPaise: 0 });
-    }
-  }, [month]);
-
   const loadExceptions = useCallback(async () => {
     const [aRes, dRes] = await Promise.all([
       fetch("/api/udhari/approvals"),
@@ -127,18 +118,59 @@ export function WhatsAppUdhariView() {
   }, []);
 
   useEffect(() => {
-    loadChats();
-  }, [loadChats]);
+    let active = true;
+    const qs = search.trim() ? `?q=${encodeURIComponent(search.trim())}` : "";
+    fetch(`/api/udhari/chats${qs}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) {
+          setChats(json.chats ?? []);
+          setCanCreateCustomers(Boolean(json.permissions?.canCreateCustomers));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [search]);
 
   useEffect(() => {
-    if (tab === "MONTHLY") loadMonthly();
-    if (tab === "APPROVALS" || tab === "DISPUTES") loadExceptions();
-  }, [tab, loadMonthly, loadExceptions]);
+    let active = true;
+    if (tab === "MONTHLY") {
+      fetch(`/api/udhari/monthly?month=${encodeURIComponent(month)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (active && json) {
+            setMonthlyRows(json.rows ?? []);
+            setMonthlyTotals(
+              json.totals ?? { openingPaise: 0, udhariPaise: 0, paymentsPaise: 0, closingPaise: 0 }
+            );
+          }
+        });
+    } else if (tab === "APPROVALS" || tab === "DISPUTES") {
+      Promise.all([fetch("/api/udhari/approvals"), fetch("/api/disputes")])
+        .then(async ([aRes, dRes]) => {
+          if (!active) return;
+          if (aRes.ok) setApprovals((await aRes.json()).approvals ?? []);
+          if (dRes.ok) setDisputes((await dRes.json()).disputes ?? []);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [tab, month]);
 
   const handlePhoneContactPicker = async () => {
     setStatusMsg("");
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setStatusMsg(
+        "Phone Contact Picker requires HTTPS. Open your HTTPS/Vercel URL or use Upload .vcf below."
+      );
+      return;
+    }
+
     const nav = navigator as unknown as {
       contacts?: {
+        getProperties?: () => Promise<string[]>;
         select: (
           props: string[],
           opts?: { multiple?: boolean }
@@ -148,12 +180,13 @@ export function WhatsAppUdhariView() {
 
     if (!nav.contacts?.select) {
       setStatusMsg(
-        "Direct phone contact picker is supported on Android Chrome. On iOS/Desktop, use Upload .vcf or Add Manually below."
+        "Direct phone contact picker is only supported on Android Chrome. Use Upload .vcf or Add Manually below."
       );
       return;
     }
 
     try {
+      // Call select() immediately inside user gesture (do NOT await getProperties() before select())
       const picked = await nav.contacts.select(["name", "tel"], { multiple: true });
       const mapped = picked
         .filter((c) => c.tel && c.tel.length > 0)
@@ -168,8 +201,20 @@ export function WhatsAppUdhariView() {
       }
       setImportSource("PHONE_PICKER");
       setPendingContacts(mapped);
-    } catch {
-      setStatusMsg("Contact permission was cancelled or unavailable.");
+    } catch (err) {
+      const name = err instanceof Error ? err.name : "";
+      const message = err instanceof Error ? err.message : "";
+      if (name === "AbortError") {
+        setStatusMsg("Contact selection was cancelled.");
+      } else if (name === "SecurityError" || name === "NotAllowedError") {
+        setStatusMsg(
+          "Contacts permission blocked. Enable Contacts for Chrome in Android Settings → Apps → Chrome → Permissions, or use Upload .vcf."
+        );
+      } else {
+        setStatusMsg(
+          `Contact picker unavailable on this browser${message ? ` (${message})` : ""}. Export contacts from your Phone Contacts app as .vcf and tap Upload .vcf.`
+        );
+      }
     }
   };
 
@@ -607,6 +652,12 @@ export function WhatsAppUdhariView() {
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {statusMsg && (
+              <div className="p-2.5 rounded-lg bg-[#F8F5F5] border border-[#E6DFE1] text-xs text-[#4B101D]">
+                {statusMsg}
+              </div>
+            )}
 
             <div className="p-3 rounded-xl bg-[#F8F5F5] border border-[#E6DFE1] space-y-2.5">
               <p className="text-xs text-[#6B5B5F]">

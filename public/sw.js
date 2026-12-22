@@ -1,5 +1,5 @@
-const CACHE_NAME = "chaicrm-shell-v1";
-const SHELL_URLS = ["/app", "/login", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "chaicrm-shell-v3";
+const SHELL_URLS = ["/", "/login", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -26,12 +26,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((res) => {
-        if (res.ok && url.origin === self.location.origin) {
+        if (res.ok && res.type === "basic" && url.origin === self.location.origin) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
         }
         return res;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match("/app")))
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
   );
 });

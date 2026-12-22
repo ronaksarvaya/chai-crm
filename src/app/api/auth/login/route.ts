@@ -98,10 +98,13 @@ export async function POST(req: NextRequest) {
       redirectTo: user.globalRole === "SUPER_ADMIN" ? "/admin" : "/app",
     });
 
+    const isHttps =
+      req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+
     res.cookies.set(SESSION_COOKIE_NAME, jwt, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       expires: expiresAt,
     });

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Building2, Plus } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 interface VendorRow {
   id: string;
@@ -168,14 +169,13 @@ export default function AdminVendorsPage() {
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           />
-          <input
-            type="password"
+          <PasswordInput
             required
             minLength={6}
             placeholder="Initial Password (min 6 chars) *"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
+            className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">

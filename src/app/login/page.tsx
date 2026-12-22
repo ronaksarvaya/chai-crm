@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Coffee, Lock, Phone } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -73,14 +74,13 @@ export default function LoginPage() {
           <div>
             <label className="block text-sm font-medium mb-1">Password</label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#6B5B5F] absolute left-3 top-3" />
-              <input
-                type="password"
+              <Lock className="w-4 h-4 text-[#6B5B5F] absolute left-3 top-3 z-10" />
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#E6DFE1] text-sm focus:outline-none focus:border-[#4B101D]"
+                className="w-full pl-9 py-2.5 rounded-lg border border-[#E6DFE1] text-sm focus:outline-none focus:border-[#4B101D]"
               />
             </div>
           </div>

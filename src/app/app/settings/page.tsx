@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Settings } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useTranslation } from "@/lib/i18n";
 
 export default function VendorSettingsPage() {
@@ -98,8 +99,7 @@ export default function VendorSettingsPage() {
           <label className="block text-sm font-medium mb-1">
             {t("Vendor Verification PIN (4–8 digits, optional)")}
           </label>
-          <input
-            type="password"
+          <PasswordInput
             value={pin}
             onChange={(e) => setPin(e.target.value)}
             placeholder={t("Leave blank to keep existing")}

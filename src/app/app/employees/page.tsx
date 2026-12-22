@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Users } from "lucide-react";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { translateInterfaceMessage, useTranslation } from "@/lib/i18n";
 
 interface EmployeeRow {
@@ -108,14 +109,13 @@ export default function EmployeesPage() {
           onChange={(e) => setPhone(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
         />
-        <input
-          type="password"
+        <PasswordInput
           required
           minLength={6}
           placeholder={t("Password")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
+          className="w-full px-3 py-2 rounded-lg border border-[#E6DFE1] bg-white text-sm"
         />
         <button
           type="submit"
